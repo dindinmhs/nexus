@@ -1,8 +1,6 @@
 // API Client for NEXUS Backend
 
-const API_BASE = typeof window !== "undefined"
-  ? (window as unknown as Record<string, string>).ENV?.VITE_API_URL || "http://localhost:8000"
-  : "http://localhost:8000";
+const API_BASE = "";
 
 function getToken(): string | null {
   if (typeof window === "undefined") return null;

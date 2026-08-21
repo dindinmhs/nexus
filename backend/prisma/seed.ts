@@ -3,8 +3,8 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client.js";
 import { hashSync } from "bcryptjs";
 
-// For seeding, use direct Postgres URL if available
-const rawUrl = process.env.DIRECT_DATABASE_URL || "postgres://postgres:postgres@localhost:51214/template1?sslmode=disable&connection_limit=10&connect_timeout=0&max_idle_connection_lifetime=0&pool_timeout=0&socket_timeout=0";
+// For seeding, use the same URL as the backend
+const rawUrl = process.env.DATABASE_URL || "postgresql://postgres:password@localhost:5433/nexus?schema=public";
 const adapter = new PrismaPg({ connectionString: rawUrl });
 const prisma = new PrismaClient({ adapter });
 

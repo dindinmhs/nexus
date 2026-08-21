@@ -144,21 +144,30 @@ export default function LoginPage() {
               </button>
             </form>
 
-            {/* Demo Credentials */}
             <div className="mt-6 p-4 rounded-lg" style={{ background: "var(--color-page-bg)" }}>
               <p className="text-xs font-semibold mb-2" style={{ color: "var(--color-text-secondary)" }}>
                 Demo Credentials:
               </p>
-              <div className="space-y-1.5 text-xs font-mono" style={{ color: "var(--color-text-secondary)" }}>
+              <div className="space-y-2 text-xs font-mono" style={{ color: "var(--color-text-secondary)" }}>
                 <div className="flex justify-between cursor-pointer hover:text-primary-500 transition-colors"
                   onClick={() => { setEmail("admin@nexus.co.id"); setPassword("admin123"); }}>
                   <span>Admin</span>
-                  <span>admin@nexus.co.id / admin123</span>
+                  <span>admin@nexus.co.id</span>
                 </div>
                 <div className="flex justify-between cursor-pointer hover:text-primary-500 transition-colors"
                   onClick={() => { setEmail("rini@nexus.co.id"); setPassword("ops123"); }}>
                   <span>Ops Manager</span>
-                  <span>rini@nexus.co.id / ops123</span>
+                  <span>rini@nexus.co.id</span>
+                </div>
+                <div className="flex justify-between cursor-pointer hover:text-primary-500 transition-colors"
+                  onClick={() => { setEmail("agus@nexus.co.id"); setPassword("warehouse123"); }}>
+                  <span>Supervisor</span>
+                  <span>agus@nexus.co.id</span>
+                </div>
+                <div className="flex justify-between cursor-pointer hover:text-primary-500 transition-colors"
+                  onClick={() => { setEmail("joko@carrier.co.id"); setPassword("carrier123"); }}>
+                  <span>Carrier</span>
+                  <span>joko@carrier.co.id</span>
                 </div>
               </div>
             </div>
