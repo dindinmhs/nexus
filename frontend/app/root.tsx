@@ -19,16 +19,19 @@ export const links: Route.LinksFunction = () => [
   },
   {
     rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
+    href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=JetBrains+Mono:wght@400;500;600;700&display=swap",
   },
+  { rel: "icon", href: "/logo.png", type: "image/png" },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="id">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="description" content="NEXUS — Supply Chain Intelligence Platform. See Everything. Predict Anything. Decide Faster." />
+        <title>NEXUS — Supply Chain Intelligence</title>
         <Meta />
         <Links />
       </head>
@@ -62,14 +65,17 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   }
 
   return (
-    <main className="pt-16 p-4 container mx-auto">
-      <h1>{message}</h1>
-      <p>{details}</p>
-      {stack && (
-        <pre className="w-full p-4 overflow-x-auto">
-          <code>{stack}</code>
-        </pre>
-      )}
+    <main className="min-h-screen flex items-center justify-center" style={{ background: "var(--color-page-bg)" }}>
+      <div className="card p-8 max-w-lg text-center">
+        <h1 className="text-4xl font-bold mb-2" style={{ color: "var(--color-primary-500)" }}>{message}</h1>
+        <p className="text-gray-600 mb-4">{details}</p>
+        {stack && (
+          <pre className="text-left text-xs p-4 rounded-lg overflow-x-auto bg-gray-50 text-gray-600 max-h-60">
+            <code>{stack}</code>
+          </pre>
+        )}
+        <a href="/dashboard" className="btn btn-primary mt-4 inline-flex">Kembali ke Dashboard</a>
+      </div>
     </main>
   );
 }
