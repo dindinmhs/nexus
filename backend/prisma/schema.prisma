@@ -88,35 +88,50 @@ enum NotificationType {
 // ============== MODELS ==============
 
 model User {
-  id            String         @id @default(cuid())
-  name          String
-  email         String         @unique
-  passwordHash  String
-  role          UserRole       @default(OPS_MANAGER)
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(OPS_MANAGER)
+
+  // Relasi Scope Role
+  carrierId String?
+  carrier   Carrier?    @relation("CarrierUsers", fields: [carrierId], references: [id])
+  nodeId    String?
+  node      SupplyNode? @relation("SupervisorNodes", fields: [nodeId], references: [id])
+
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   incidents     Incident[]     @relation("ReportedBy")
   decisions     Decision[]     @relation("DecidedBy")
   notifications Notification[]
+
+  @@index([role])
+  @@index([carrierId])
+  @@index([nodeId])
 }
 
 model SupplyNode {
-  id              String       @id @default(cuid())
-  name            String
-  type            NodeType
-  lat             Float
-  lng             Float
-  address         String?
-  capacity        Int?
-  currentLoad     Int?
-  status          NodeStatus   @default(ACTIVE)
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
-  originShipments Shipment[]   @relation("ShipmentOrigin")
-  destShipments   Shipment[]   @relation("ShipmentDest")
+  id          String     @id @default(cuid())
+  name        String
+  type        NodeType
+  lat         Float
+  lng         Float
+  address     String?
+  capacity    Int?
+  currentLoad Int?
+  status      NodeStatus @default(ACTIVE)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  originShipments Shipment[]  @relation("ShipmentOrigin")
+  destShipments   Shipment[]  @relation("ShipmentDest")
   inventory       Inventory[]
   incidents       Incident[]
   suppliers       Supplier[]
+  supervisors     User[]      @relation("SupervisorNodes")
+
+  @@index([type, status])
 }
 
 model Supplier {
@@ -137,6 +152,7 @@ model Carrier {
   onTimeRatePct Float?
   vehicleCount  Int?
   shipments     Shipment[]
+  users         User[]     @relation("CarrierUsers")
   createdAt     DateTime   @default(now())
 }
 
@@ -160,6 +176,10 @@ model Shipment {
   lastUpdate   DateTime       @default(now())
   createdAt    DateTime       @default(now())
   incidents    Incident[]
+
+  @@index([carrierId, status])
+  @@index([originNodeId])
+  @@index([destNodeId])
 }
 
 model Inventory {
@@ -175,6 +195,7 @@ model Inventory {
   updatedAt    DateTime        @updatedAt
 
   @@unique([sku, nodeId])
+  @@index([nodeId, status])
 }
 
 model Incident {
@@ -193,6 +214,9 @@ model Incident {
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
   decisions      Decision[]
+
+  @@index([status, severity])
+  @@index([reportedById])
 }
 
 model Decision {
@@ -206,6 +230,9 @@ model Decision {
   decidedById    String?
   decidedBy      User?          @relation("DecidedBy", fields: [decidedById], references: [id])
   createdAt      DateTime       @default(now())
+
+  @@index([incidentId])
+  @@index([status])
 }
 
 model Notification {
@@ -218,4 +245,6 @@ model Notification {
   isRead    Boolean          @default(false)
   relatedId String?
   createdAt DateTime         @default(now())
+
+  @@index([userId, isRead])
 }

@@ -11,60 +11,20 @@ const prisma = new PrismaClient({ adapter });
 async function main() {
   console.log("🌱 Seeding NEXUS database...\n");
 
-  // Clean existing data
+  // Clean existing data in proper dependency order
   await prisma.notification.deleteMany();
   await prisma.decision.deleteMany();
   await prisma.incident.deleteMany();
   await prisma.inventory.deleteMany();
   await prisma.shipment.deleteMany();
   await prisma.supplier.deleteMany();
+  await prisma.user.deleteMany();
   await prisma.carrier.deleteMany();
   await prisma.supplyNode.deleteMany();
-  await prisma.user.deleteMany();
 
   console.log("✅ Cleaned existing data");
 
-  // ============== USERS ==============
-  const users = await Promise.all([
-    prisma.user.create({
-      data: {
-        name: "Budi Santoso",
-        email: "admin@nexus.co.id",
-        passwordHash: hashSync("admin123", 10),
-        role: "ADMIN",
-      },
-    }),
-    prisma.user.create({
-      data: {
-        name: "Rini Wulandari",
-        email: "rini@nexus.co.id",
-        passwordHash: hashSync("ops123", 10),
-        role: "OPS_MANAGER",
-      },
-    }),
-    prisma.user.create({
-      data: {
-        name: "Agus Prasetyo",
-        email: "agus@nexus.co.id",
-        passwordHash: hashSync("warehouse123", 10),
-        role: "WAREHOUSE_SUPERVISOR",
-      },
-    }),
-    prisma.user.create({
-      data: {
-        name: "Joko Widodo",
-        email: "joko@carrier.co.id",
-        passwordHash: hashSync("carrier123", 10),
-        role: "CARRIER",
-      },
-    }),
-  ]);
-  console.log(`✅ Seeded ${users.length} users`);
-
-  const [admin, opsManager, warehouseSupervisor, carrierUser] = users;
-  if (!admin || !opsManager || !warehouseSupervisor || !carrierUser) throw new Error("Users not created");
-
-  // ============== SUPPLY NODES ==============
+  // ============== 1. SUPPLY NODES ==============
   const nodes = await Promise.all([
     // Suppliers (5)
     prisma.supplyNode.create({
@@ -259,7 +219,7 @@ async function main() {
     portPriok, portBelawan,
   ] = nodes;
 
-  // ============== SUPPLIERS ==============
+  // ============== 2. SUPPLIERS ==============
   const suppliers = await Promise.all([
     prisma.supplier.create({
       data: { name: "PT Komponen Nusantara", contact: "komponen@nusantara.co.id", location: "Medan", reliabilityPct: 92, nodeId: supplierMedan!.id },
@@ -279,7 +239,7 @@ async function main() {
   ]);
   console.log(`✅ Seeded ${suppliers.length} suppliers`);
 
-  // ============== CARRIERS ==============
+  // ============== 3. CARRIERS ==============
   const carriers = await Promise.all([
     prisma.carrier.create({
       data: { name: "PT Maju Bersama Logistics", contact: "ops@majulogistics.co.id", onTimeRatePct: 91, vehicleCount: 45 },
@@ -295,7 +255,56 @@ async function main() {
 
   const [carrierMaju, carrierCepat, carrierAntar] = carriers;
 
-  // ============== SHIPMENTS (20) ==============
+  // ============== 4. USERS (With Role Scoping) ==============
+  const users = await Promise.all([
+    // ADMIN: VP Supply Chain (Global access, no scope limits)
+    prisma.user.create({
+      data: {
+        name: "Budi Santoso",
+        email: "admin@nexus.co.id",
+        passwordHash: hashSync("admin123", 10),
+        role: "ADMIN",
+      },
+    }),
+
+    // OPS_MANAGER: Operations Manager (Global tactical access)
+    prisma.user.create({
+      data: {
+        name: "Rini Wulandari",
+        email: "rini@nexus.co.id",
+        passwordHash: hashSync("ops123", 10),
+        role: "OPS_MANAGER",
+      },
+    }),
+
+    // WAREHOUSE_SUPERVISOR: Scoped to Gudang Jakarta
+    prisma.user.create({
+      data: {
+        name: "Agus Prasetyo",
+        email: "agus@nexus.co.id",
+        passwordHash: hashSync("warehouse123", 10),
+        role: "WAREHOUSE_SUPERVISOR",
+        nodeId: gudangJakarta!.id,
+      },
+    }),
+
+    // CARRIER: Scoped to PT Maju Bersama Logistics
+    prisma.user.create({
+      data: {
+        name: "Joko Widodo",
+        email: "joko@carrier.co.id",
+        passwordHash: hashSync("carrier123", 10),
+        role: "CARRIER",
+        carrierId: carrierMaju!.id,
+      },
+    }),
+  ]);
+  console.log(`✅ Seeded ${users.length} users (with carrier & node scoping relations)`);
+
+  const [admin, opsManager, warehouseSupervisor, carrierUser] = users;
+  if (!admin || !opsManager || !warehouseSupervisor || !carrierUser) throw new Error("Users not created");
+
+  // ============== 5. SHIPMENTS (20) ==============
   const now = new Date();
   const day = 86400000;
 
@@ -451,7 +460,7 @@ async function main() {
   ]);
   console.log(`✅ Seeded ${shipments.length} shipments`);
 
-  // ============== INVENTORY (40 items: 5 SKU × 8 gudang) ==============
+  // ============== 6. INVENTORY (40 items: 5 SKU × 8 gudang) ==============
   const skus = [
     { sku: "SKU-0291", productName: "Resistor 100Ω Pack-1000" },
     { sku: "SKU-0112", productName: "LCD Panel 15-inch" },
@@ -474,7 +483,7 @@ async function main() {
       let currentStock: number;
       let status: "CRITICAL" | "NORMAL" | "OVERSTOCK";
 
-      // Create variety
+      // Create realistic variety
       const rand = Math.random();
       if (rand < 0.15) {
         currentStock = Math.floor(Math.random() * 30) + 5;
@@ -504,7 +513,7 @@ async function main() {
   }
   console.log(`✅ Seeded ${inventoryData.length} inventory items`);
 
-  // ============== INCIDENTS (5) ==============
+  // ============== 7. INCIDENTS (5) ==============
   const incidents = await Promise.all([
     prisma.incident.create({
       data: {
@@ -565,7 +574,7 @@ async function main() {
   ]);
   console.log(`✅ Seeded ${incidents.length} incidents`);
 
-  // ============== DECISIONS ==============
+  // ============== 8. DECISIONS ==============
   const decisions = await Promise.all([
     prisma.decision.create({
       data: {
@@ -610,7 +619,7 @@ async function main() {
   ]);
   console.log(`✅ Seeded ${decisions.length} decisions`);
 
-  // ============== NOTIFICATIONS (10) ==============
+  // ============== 9. NOTIFICATIONS (10) ==============
   const notifications = await Promise.all([
     prisma.notification.create({ data: { userId: opsManager.id, type: "CRITICAL_ALERT", title: "🔴 Badai Tropis Terdeteksi", message: "Badai tropis di Selat Makassar mengancam SHP-0010. Kargo Rp 650jt at-risk.", relatedId: incidents[1]!.id } }),
     prisma.notification.create({ data: { userId: opsManager.id, type: "DECISION_REQUIRED", title: "⚠️ Keputusan Diperlukan", message: "Insiden SHP-0005 di Tanjung Priok membutuhkan keputusan segera. 3 opsi tersedia.", relatedId: incidents[0]!.id } }),

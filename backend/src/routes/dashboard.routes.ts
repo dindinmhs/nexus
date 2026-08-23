@@ -85,7 +85,14 @@ dashboardRouter.get("/alerts", async (_req, res) => {
       take: 10,
     });
 
-    res.json(incidents);
+    const serialized = incidents.map((incident) => ({
+      ...incident,
+      shipment: incident.shipment
+        ? { ...incident.shipment, cargoValue: incident.shipment.cargoValue.toString() }
+        : null,
+    }));
+
+    res.json(serialized);
   } catch (err) {
     console.error("Dashboard alerts error:", err);
     res.status(500).json({ error: "Failed to fetch alerts" });

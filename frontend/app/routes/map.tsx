@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { motion } from "framer-motion";
-import { MapPin, X, Package, AlertTriangle, Anchor, Factory, Store } from "lucide-react";
+import { MapPin, X, Package, AlertTriangle, Anchor, Factory, Store, Shield } from "lucide-react";
 import { Header } from "~/components/layout/Header";
 import { api } from "~/lib/api";
+import { useAuth } from "~/hooks/useAuth";
 import type { SupplyNode, Shipment } from "~/types";
 
 // Do not import Leaflet at the top level to avoid SSR "window is not defined" error
@@ -36,6 +37,7 @@ const shipmentStatusColors: Record<string, string> = {
 
 export default function MapPage() {
   const navigate = useNavigate();
+  const { isCarrier, isWarehouseSupervisor, canSeeFinancials } = useAuth();
   const [nodes, setNodes] = useState<SupplyNode[]>([]);
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [selectedNode, setSelectedNode] = useState<SupplyNode | null>(null);
@@ -273,7 +275,7 @@ export default function MapPage() {
               )}
 
               <div className="grid grid-cols-2 gap-2 pt-2">
-                <button onClick={() => navigate("/copilot")} className="btn btn-primary btn-sm">
+                <button onClick={() => navigate(isCarrier ? "/incidents" : "/copilot")} className="btn btn-primary btn-sm">
                   <AlertTriangle size={14} /> Report Incident
                 </button>
                 <button onClick={() => navigate("/inventory")} className="btn btn-secondary btn-sm">
@@ -325,8 +327,14 @@ export default function MapPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 rounded-lg" style={{ background: "var(--color-page-bg)" }}>
-                  <p className="text-xs" style={{ color: "var(--color-text-secondary)" }}>Cargo Value</p>
-                  <p className="text-sm font-bold font-mono">Rp {(Number(selectedShipment.cargoValue) / 1_000_000).toFixed(0)}jt</p>
+                  <p className="text-xs" style={{ color: "var(--color-text-secondary)" }}>
+                    {canSeeFinancials ? "Cargo Value" : "Prioritas"}
+                  </p>
+                  <p className="text-sm font-bold font-mono">
+                    {canSeeFinancials && selectedShipment.cargoValue
+                      ? `Rp ${(Number(selectedShipment.cargoValue) / 1_000_000).toFixed(0)}jt`
+                      : "Standard Priority"}
+                  </p>
                 </div>
                 <div className="p-3 rounded-lg" style={{ background: "var(--color-page-bg)" }}>
                   <p className="text-xs" style={{ color: "var(--color-text-secondary)" }}>Commodity</p>
@@ -342,7 +350,7 @@ export default function MapPage() {
                 </div>
               </div>
 
-              <button onClick={() => navigate("/copilot")} className="btn btn-primary w-full">
+              <button onClick={() => navigate(isCarrier ? "/incidents" : "/copilot")} className="btn btn-primary w-full">
                 <AlertTriangle size={16} /> Report Incident
               </button>
             </div>

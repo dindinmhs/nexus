@@ -1,10 +1,16 @@
 // NEXUS Shared Types
 
+export type UserRole = "ADMIN" | "OPS_MANAGER" | "WAREHOUSE_SUPERVISOR" | "CARRIER";
+
 export interface User {
   id: string;
   name: string;
   email: string;
-  role: "ADMIN" | "OPS_MANAGER" | "WAREHOUSE_SUPERVISOR" | "CARRIER";
+  role: UserRole;
+  carrierId?: string | null;
+  carrierName?: string | null;
+  nodeId?: string | null;
+  nodeName?: string | null;
 }
 
 export interface SupplyNode {

@@ -20,7 +20,15 @@ export default function LoginPage() {
       const result = await api.login(email, password);
       localStorage.setItem("nexus_token", result.accessToken);
       localStorage.setItem("nexus_user", JSON.stringify(result.user));
-      navigate("/dashboard");
+
+      // Redirect berdasarkan role
+      const defaultRoutes: Record<string, string> = {
+        ADMIN: "/dashboard",
+        OPS_MANAGER: "/dashboard",
+        WAREHOUSE_SUPERVISOR: "/inventory",
+        CARRIER: "/incidents",
+      };
+      navigate(defaultRoutes[result.user.role] || "/dashboard");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Login gagal. Periksa email dan password.");
     } finally {

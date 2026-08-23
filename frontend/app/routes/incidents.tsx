@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
-  AlertTriangle, Search, Filter, Plus, Eye,
-  ChevronRight, Clock, CheckCircle, XCircle,
+  AlertTriangle, Search, Plus, Eye,
+  Clock, CheckCircle, XCircle, Send, X,
 } from "lucide-react";
 import { Header } from "~/components/layout/Header";
 import { api } from "~/lib/api";
+import { useAuth } from "~/hooks/useAuth";
 import type { Incident } from "~/types";
 
 const typeLabels: Record<string, string> = {
@@ -27,12 +28,18 @@ const statusIcons: Record<string, { icon: typeof Clock; color: string; label: st
 
 export default function IncidentsPage() {
   const navigate = useNavigate();
+  const { user, isCarrier, isWarehouseSupervisor } = useAuth();
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterSeverity, setFilterSeverity] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
+  const [showQuickReport, setShowQuickReport] = useState(false);
+  const [reportType, setReportType] = useState("SIGNIFICANT_DELAY");
+  const [reportDescription, setReportDescription] = useState("");
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportSuccess, setReportSuccess] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem("nexus_token");
@@ -48,6 +55,27 @@ export default function IncidentsPage() {
       setIncidents(data);
     } catch {}
     setLoading(false);
+  }
+
+  async function handleQuickReport(e: React.FormEvent) {
+    e.preventDefault();
+    if (!user) return;
+    setReportLoading(true);
+    try {
+      await api.createIncident({
+        type: reportType,
+        description: reportDescription,
+        reportedById: user.id,
+      });
+      setReportSuccess(true);
+      setReportDescription("");
+      setTimeout(() => {
+        setShowQuickReport(false);
+        setReportSuccess(false);
+        loadIncidents();
+      }, 1500);
+    } catch {}
+    setReportLoading(false);
   }
 
   const filtered = incidents.filter((inc) => {
@@ -123,20 +151,136 @@ export default function IncidentsPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            <select className="input" style={{ width: 160 }} value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}>
-              <option value="">Semua Status</option>
-              <option value="REPORTED">Dilaporkan</option>
-              <option value="ACKNOWLEDGED">Diakui</option>
-              <option value="IN_PROGRESS">Ditindak</option>
-              <option value="RESOLVED">Selesai</option>
-            </select>
+            {!isCarrier && (
+              <select className="input" style={{ width: 160 }} value={filterStatus}
+                onChange={(e) => setFilterStatus(e.target.value)}>
+                <option value="">Semua Status</option>
+                <option value="REPORTED">Dilaporkan</option>
+                <option value="ACKNOWLEDGED">Diakui</option>
+                <option value="IN_PROGRESS">Ditindak</option>
+                <option value="RESOLVED">Selesai</option>
+              </select>
+            )}
           </div>
 
-          <button onClick={() => navigate("/copilot")} className="btn btn-primary">
-            <Plus size={16} /> Report via AI Copilot
-          </button>
+          {/* Action button: CARRIER sees quick report, others see AI Copilot */}
+          {isCarrier ? (
+            <button
+              onClick={() => setShowQuickReport(true)}
+              className="btn btn-primary"
+              id="carrier-quick-report-btn"
+              style={{ background: "#ef4444", borderColor: "#ef4444" }}
+            >
+              <AlertTriangle size={16} />
+              Lapor Kendala Armada
+            </button>
+          ) : (
+            <button onClick={() => navigate("/copilot")} className="btn btn-primary">
+              <Plus size={16} /> Report via AI Copilot
+            </button>
+          )}
         </div>
+
+        {/* Carrier Quick Report Modal */}
+        <AnimatePresence>
+          {showQuickReport && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 flex items-center justify-center p-4"
+              style={{ background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)" }}
+            >
+              <motion.div
+                initial={{ scale: 0.95, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.95, opacity: 0 }}
+                className="w-full max-w-md rounded-2xl shadow-2xl"
+                style={{ background: "#0f172a", border: "1px solid rgba(99,102,241,0.3)" }}
+              >
+                {reportSuccess ? (
+                  <div className="p-10 flex flex-col items-center gap-3">
+                    <div className="w-16 h-16 rounded-full bg-emerald-500/20 flex items-center justify-center">
+                      <CheckCircle size={32} className="text-emerald-400" />
+                    </div>
+                    <p className="text-white font-semibold text-lg">Laporan Terkirim!</p>
+                    <p className="text-slate-400 text-sm text-center">Laporan Anda akan ditindaklanjuti oleh tim ops.</p>
+                  </div>
+                ) : (
+                  <form onSubmit={handleQuickReport} className="p-6">
+                    <div className="flex items-center gap-3 mb-5">
+                      <div className="p-3 rounded-xl" style={{ background: "rgba(239,68,68,0.15)" }}>
+                        <AlertTriangle size={24} className="text-red-400" />
+                      </div>
+                      <div>
+                        <h3 className="text-white font-bold text-lg">Lapor Kendala Pengiriman</h3>
+                        <p className="text-slate-400 text-xs">Laporan diteruskan ke AI Copilot untuk penanganan.</p>
+                      </div>
+                      <button type="button" onClick={() => setShowQuickReport(false)}
+                        className="ml-auto p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition-colors">
+                        <X size={18} />
+                      </button>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-400 mb-2 uppercase tracking-wider">Jenis Kendala</label>
+                        <div className="grid grid-cols-2 gap-2">
+                          {[
+                            { value: "VEHICLE_ACCIDENT", label: "Kecelakaan", emoji: "💥" },
+                            { value: "SIGNIFICANT_DELAY", label: "Macet/Terlambat", emoji: "⏳" },
+                            { value: "CARGO_DAMAGE", label: "Kerusakan Segel", emoji: "📦" },
+                            { value: "THEFT", label: "Pencurian/Force", emoji: "🚨" },
+                          ].map((t) => (
+                            <button
+                              key={t.value}
+                              type="button"
+                              onClick={() => setReportType(t.value)}
+                              className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all border text-left"
+                              style={reportType === t.value
+                                ? { background: "rgba(99,102,241,0.2)", borderColor: "#6366f1", color: "white" }
+                                : { background: "rgba(255,255,255,0.05)", borderColor: "transparent", color: "#94a3b8" }
+                              }
+                            >
+                              <span>{t.emoji}</span> {t.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-400 mb-2 uppercase tracking-wider">Deskripsi Singkat</label>
+                        <textarea
+                          className="w-full rounded-xl px-3 py-2.5 text-sm resize-none"
+                          style={{ background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)", color: "white", minHeight: 80 }}
+                          placeholder="Jelaskan situasi secara singkat..."
+                          value={reportDescription}
+                          onChange={(e) => setReportDescription(e.target.value)}
+                          required
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={reportLoading || !reportDescription.trim()}
+                        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all disabled:opacity-50"
+                        style={{ background: "linear-gradient(135deg, #ef4444, #dc2626)", color: "white" }}
+                      >
+                        {reportLoading ? (
+                          <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                          </svg>
+                        ) : <Send size={16} />}
+                        Kirim Laporan
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Incident List */}
         <div className="space-y-3">

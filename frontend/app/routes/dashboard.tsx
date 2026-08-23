@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { Header } from "~/components/layout/Header";
 import { api } from "~/lib/api";
+import { useAuth } from "~/hooks/useAuth";
 import type { KPIData, Incident, Decision } from "~/types";
 
 function formatRupiah(n: number): string {
@@ -25,6 +26,7 @@ const kpiConfig = [
 
 export default function DashboardPage() {
   const navigate = useNavigate();
+  const { canSeeFinancials } = useAuth();
   const [kpi, setKpi] = useState<KPIData | null>(null);
   const [alerts, setAlerts] = useState<Incident[]>([]);
   const [decisions, setDecisions] = useState<Decision[]>([]);
@@ -58,9 +60,9 @@ export default function DashboardPage() {
       <Header title="Command Center" subtitle="Gambaran menyeluruh kondisi supply chain Anda" />
 
       <div className="p-8">
-        {/* KPI Cards */}
+        {/* KPI Cards — Financial Exposure disembunyikan untuk non-financial roles */}
         <div className="grid grid-cols-5 gap-5 mb-8">
-          {kpiConfig.map((cfg, i) => (
+          {kpiConfig.filter((cfg) => cfg.key !== "financialExposure" || canSeeFinancials).map((cfg, i) => (
             <motion.div
               key={cfg.key}
               initial={{ opacity: 0, y: 20 }}

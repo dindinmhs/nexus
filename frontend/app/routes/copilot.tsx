@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Header } from "~/components/layout/Header";
 import { api } from "~/lib/api";
+import { useAuth } from "~/hooks/useAuth";
 import type { Shipment, SupplyNode, CopilotResult, DecisionOption } from "~/types";
 
 function formatRupiah(n: number): string {
@@ -18,6 +19,7 @@ function formatRupiah(n: number): string {
 
 export default function CopilotPage() {
   const navigate = useNavigate();
+  const { user, canTriggerAI } = useAuth();
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [nodes, setNodes] = useState<SupplyNode[]>([]);
   const [selectedShipmentId, setSelectedShipmentId] = useState("");
@@ -46,9 +48,8 @@ export default function CopilotPage() {
 
   async function handleAnalyze(e: React.FormEvent) {
     e.preventDefault();
-    if (!description.trim()) return;
+    if (!description.trim() || !user) return;
 
-    const user = JSON.parse(localStorage.getItem("nexus_user") || "{}");
     setLoading(true);
     setResult(null);
     setAccepted(false);
@@ -84,8 +85,7 @@ export default function CopilotPage() {
   }
 
   async function handleAccept(option: DecisionOption) {
-    if (!result) return;
-    const user = JSON.parse(localStorage.getItem("nexus_user") || "{}");
+    if (!result || !user) return;
     setAccepting(option.id);
     try {
       await api.acceptDecision(result.decisionId, option.id, user.id);

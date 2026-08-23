@@ -1,16 +1,18 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Package, AlertTriangle, ArrowRightLeft, Trash2, Search,
-  Filter, ChevronDown, BarChart3, Warehouse,
+  Filter, ChevronDown, BarChart3, Warehouse, BrainCircuit, Sparkles, X,
 } from "lucide-react";
 import { Header } from "~/components/layout/Header";
 import { api } from "~/lib/api";
+import { useAuth } from "~/hooks/useAuth";
 import type { Inventory } from "~/types";
 
 export default function InventoryPage() {
   const navigate = useNavigate();
+  const { isWarehouseSupervisor, user } = useAuth();
   const [inventory, setInventory] = useState<Inventory[]>([]);
   const [summary, setSummary] = useState<Array<{
     nodeId: string; nodeName: string; capacity: number; currentLoad: number;
@@ -21,6 +23,8 @@ export default function InventoryPage() {
   const [filterStatus, setFilterStatus] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [view, setView] = useState<"table" | "warehouse">("warehouse");
+  const [adviceLoading, setAdviceLoading] = useState(false);
+  const [adviceList, setAdviceList] = useState<any[] | null>(null);
 
   useEffect(() => {
     const token = localStorage.getItem("nexus_token");
@@ -94,7 +98,7 @@ export default function InventoryPage() {
         </div>
 
         {/* View Toggle & Filters */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
           <div className="flex gap-2">
             <button onClick={() => setView("warehouse")}
               className={`btn btn-sm ${view === "warehouse" ? "btn-primary" : "btn-secondary"}`}>
@@ -103,6 +107,30 @@ export default function InventoryPage() {
             <button onClick={() => setView("table")}
               className={`btn btn-sm ${view === "table" ? "btn-primary" : "btn-secondary"}`}>
               <BarChart3 size={14} /> Table View
+            </button>
+            <button
+              onClick={async () => {
+                setAdviceLoading(true);
+                try {
+                  const res = await api.inventoryAdvice();
+                  setAdviceList(res.recommendations || []);
+                } catch {
+                  setAdviceList([]);
+                } finally {
+                  setAdviceLoading(false);
+                }
+              }}
+              disabled={adviceLoading}
+              className="btn btn-sm"
+              style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)", color: "white" }}
+            >
+              {adviceLoading ? (
+                <svg className="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+              ) : <Sparkles size={14} />}
+              AI Rebalancing Advisor
             </button>
           </div>
 
@@ -128,6 +156,57 @@ export default function InventoryPage() {
             </select>
           </div>
         </div>
+
+        {/* AI Inventory Rebalancing Recommendations */}
+        <AnimatePresence>
+          {adviceList && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="card p-6 mb-8 border-indigo-500/30"
+              style={{ background: "linear-gradient(135deg, rgba(99,102,241,0.05) 0%, rgba(139,92,246,0.08) 100%)", border: "1px solid rgba(99,102,241,0.2)" }}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-lg bg-indigo-500/20 text-indigo-400">
+                    <Sparkles size={18} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm" style={{ color: "var(--color-text-primary)" }}>
+                      AI Rebalancing & Stock Transfer Advice
+                    </h3>
+                    <p className="text-xs" style={{ color: "var(--color-text-secondary)" }}>
+                      Rekomendasi pemindahan stok surplus antar-fasilitas untuk mencegah stockout
+                    </p>
+                  </div>
+                </div>
+                <button onClick={() => setAdviceList(null)} className="p-1 rounded hover:bg-gray-200">
+                  <X size={16} />
+                </button>
+              </div>
+
+              {adviceList.length === 0 ? (
+                <p className="text-sm text-slate-500 italic">Semua stok gudang dalam batas aman. Belum ada kebutuhan rebalance mendesak.</p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {adviceList.map((rec: any, idx: number) => (
+                    <div key={idx} className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-mono text-xs font-bold text-indigo-600">{rec.sku || rec.productName}</span>
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
+                          {rec.urgency || "HIGH PRIORITY"}
+                        </span>
+                      </div>
+                      <p className="text-xs font-semibold text-slate-800 mb-1">{rec.recommendation || rec.action}</p>
+                      <p className="text-xs text-slate-500">{rec.rationale || rec.reason}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Warehouse View */}
         {view === "warehouse" && (
