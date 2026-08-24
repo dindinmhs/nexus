@@ -9,6 +9,7 @@ import {
 import { Header } from "~/components/layout/Header";
 import { api } from "~/lib/api";
 import { useAuth } from "~/hooks/useAuth";
+import { getRoleStampTheme } from "~/lib/roleTheme";
 import type { Shipment, SupplyNode, CopilotResult, DecisionOption } from "~/types";
 
 function formatRupiah(n: number): string {
@@ -20,6 +21,7 @@ function formatRupiah(n: number): string {
 export default function CopilotPage() {
   const navigate = useNavigate();
   const { user, canTriggerAI } = useAuth();
+  const roleStamp = getRoleStampTheme(user?.role || "OPS_MANAGER");
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [nodes, setNodes] = useState<SupplyNode[]>([]);
   const [selectedShipmentId, setSelectedShipmentId] = useState("");
@@ -117,7 +119,7 @@ export default function CopilotPage() {
         >
           <div className="flex items-center gap-3 mb-5">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center"
-              style={{ background: "linear-gradient(135deg, #6366f1, #4f46e5)" }}>
+              style={{ background: roleStamp.tint }}>
               <BrainCircuit size={20} className="text-white" />
             </div>
             <div>
@@ -176,7 +178,8 @@ export default function CopilotPage() {
 
             <div className="flex justify-end">
               <button type="submit" disabled={loading || !description.trim()}
-                className="btn btn-primary btn-lg">
+                className="btn btn-lg"
+                style={{ background: roleStamp.tint, color: "white" }}>
                 {loading ? (
                   <span className="flex items-center gap-2">
                     <Loader2 size={18} className="animate-spin" />
@@ -350,7 +353,7 @@ export default function CopilotPage() {
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.4 + i * 0.15 }}
                       className={`card overflow-hidden transition-all ${i === 0 ? "ring-2" : ""}`}
-                      style={i === 0 ? { borderColor: "var(--color-primary-300)", boxShadow: "0 0 0 2px rgba(99,102,241,0.15)" } : {}}
+                      style={i === 0 ? { borderColor: roleStamp.tint, boxShadow: `0 0 0 2px ${roleStamp.tintSoft}` } : {}}
                     >
                       <div
                         className="px-5 py-4 flex items-center justify-between cursor-pointer hover:bg-gray-50 transition-colors"
@@ -359,7 +362,7 @@ export default function CopilotPage() {
                         <div className="flex items-center gap-4">
                           <div className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg"
                             style={{
-                              background: i === 0 ? "var(--color-primary-500)" : "var(--color-page-bg)",
+                              background: i === 0 ? roleStamp.tint : "var(--color-page-bg)",
                               color: i === 0 ? "white" : "var(--color-text-primary)",
                             }}>
                             {option.id}
@@ -369,7 +372,7 @@ export default function CopilotPage() {
                               <h4 className="font-semibold">{option.title}</h4>
                               {i === 0 && (
                                 <span className="text-[10px] px-2 py-0.5 rounded-full font-bold"
-                                  style={{ background: "var(--color-primary-100)", color: "var(--color-primary-600)" }}>
+                                  style={{ background: roleStamp.tintSoft, color: roleStamp.tint }}>
                                   RECOMMENDED
                                 </span>
                               )}

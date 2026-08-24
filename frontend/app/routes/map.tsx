@@ -333,8 +333,11 @@ export default function MapPage() {
                   <p className="text-sm font-bold font-mono">
                     {canSeeFinancials && selectedShipment.cargoValue
                       ? `Rp ${(Number(selectedShipment.cargoValue) / 1_000_000).toFixed(0)}jt`
-                      : "Standard Priority"}
+                      : ""}
                   </p>
+                  {!canSeeFinancials && (
+                    <span className="stamp-badge stamp-overstock mt-1">Standard</span>
+                  )}
                 </div>
                 <div className="p-3 rounded-lg" style={{ background: "var(--color-page-bg)" }}>
                   <p className="text-xs" style={{ color: "var(--color-text-secondary)" }}>Commodity</p>

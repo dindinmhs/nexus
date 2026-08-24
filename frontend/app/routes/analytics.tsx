@@ -92,7 +92,7 @@ export default function AnalyticsPage() {
                       boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
                       fontSize: 12,
                     }}
-                    formatter={(value: number) => [`${value}%`, "OTD Rate"]}
+                    formatter={(value) => [`${Number(value ?? 0)}%`, "OTD Rate"]}
                   />
                   <Area type="monotone" dataKey="otdRate" stroke="#6366f1" strokeWidth={2.5}
                     fill="url(#otdGrad)" dot={false} />

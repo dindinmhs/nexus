@@ -3,20 +3,14 @@ import { Bell, X, Check, CheckCheck, ChevronDown, Zap } from "lucide-react";
 import { api } from "~/lib/api";
 import type { Notification } from "~/types";
 import { useAuth } from "~/hooks/useAuth";
+import { getRoleStampTheme } from "~/lib/roleTheme";
 
 const demoAccounts = [
-  { name: "Budi Santoso", email: "admin@nexus.co.id", pass: "admin123", role: "ADMIN", label: "👔 Executive Admin" },
-  { name: "Rini Wulandari", email: "rini@nexus.co.id", pass: "ops123", role: "OPS_MANAGER", label: "🗺️ Ops Manager" },
-  { name: "Agus Prasetyo", email: "agus@nexus.co.id", pass: "warehouse123", role: "WAREHOUSE_SUPERVISOR", label: "🏭 Warehouse" },
-  { name: "Joko Widodo", email: "joko@carrier.co.id", pass: "carrier123", role: "CARRIER", label: "🚛 Carrier" },
+  { name: "Budi Santoso", email: "admin@nexus.co.id", pass: "admin123", role: "ADMIN", label: "Executive", tint: "#1B4B66" },
+  { name: "Rini Wulandari", email: "rini@nexus.co.id", pass: "ops123", role: "OPS_MANAGER", label: "Ops Manager", tint: "#D98C2B" },
+  { name: "Agus Prasetyo", email: "agus@nexus.co.id", pass: "warehouse123", role: "WAREHOUSE_SUPERVISOR", label: "Warehouse", tint: "#3F7A52" },
+  { name: "Joko Widodo", email: "joko@carrier.co.id", pass: "carrier123", role: "CARRIER", label: "Carrier", tint: "#E2622B" },
 ];
-
-const roleBadgeStyle: Record<string, { bg: string; text: string }> = {
-  ADMIN: { bg: "rgba(168,85,247,0.12)", text: "#c084fc" },
-  OPS_MANAGER: { bg: "rgba(99,102,241,0.12)", text: "#818cf8" },
-  WAREHOUSE_SUPERVISOR: { bg: "rgba(245,158,11,0.12)", text: "#fbbf24" },
-  CARRIER: { bg: "rgba(34,197,94,0.12)", text: "#4ade80" },
-};
 
 export function Header({ title, subtitle }: { title: string; subtitle?: string }) {
   const { user } = useAuth();
@@ -93,19 +87,19 @@ export function Header({ title, subtitle }: { title: string; subtitle?: string }
     }
   }
 
-  const roleBadge = roleBadgeStyle[user?.role || "ADMIN"] || roleBadgeStyle.ADMIN!;
+  const roleStamp = getRoleStampTheme(user?.role || "OPS_MANAGER");
 
   return (
     <header
       className="flex items-center justify-between px-8 py-4 border-b sticky top-0 z-40"
-      style={{ borderColor: "var(--color-border)", background: "white" }}
+      style={{ borderColor: "var(--kraft-line)", background: "var(--paper)" }}
     >
       <div>
-        <h2 className="text-xl font-bold" style={{ color: "var(--color-text-primary)" }}>
+        <h2 className="text-xl font-bold" style={{ color: "var(--ink)", fontFamily: "var(--font-display)" }}>
           {title}
         </h2>
         {subtitle && (
-          <p className="text-sm mt-0.5" style={{ color: "var(--color-text-secondary)" }}>
+          <p className="text-sm mt-0.5" style={{ color: "#6B7169" }}>
             {subtitle}
           </p>
         )}
@@ -118,9 +112,9 @@ export function Header({ title, subtitle }: { title: string; subtitle?: string }
             onClick={() => setShowSwitcher(!showSwitcher)}
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all hover:shadow-sm"
             style={{
-              background: roleBadge.bg,
-              borderColor: roleBadge.text + "40",
-              color: roleBadge.text,
+              background: roleStamp.tintSoft,
+              borderColor: roleStamp.tint + "4D",
+              color: roleStamp.tint,
             }}
             id="role-switcher-btn"
             title="Demo: Ganti persona"
@@ -132,16 +126,15 @@ export function Header({ title, subtitle }: { title: string; subtitle?: string }
 
           {showSwitcher && (
             <div
-              className="absolute right-0 top-10 w-56 rounded-xl shadow-2xl border z-50 overflow-hidden"
-              style={{ background: "#0f172a", borderColor: "rgba(255,255,255,0.1)" }}
+              className="absolute right-0 top-10 w-64 rounded-xl shadow-2xl border z-50 overflow-hidden"
+              style={{ background: "var(--paper)", borderColor: "var(--kraft-line)" }}
             >
-              <div className="px-3 py-2 border-b" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
-                <p className="text-[10px] text-slate-400 font-mono uppercase tracking-wider">
+              <div className="px-3 py-2 border-b" style={{ borderColor: "var(--kraft-line)" }}>
+                <p className="text-[10px] font-mono uppercase tracking-wider" style={{ color: "#6B7169" }}>
                   Ganti Role Demo
                 </p>
               </div>
               {demoAccounts.map((acc) => {
-                const bs = roleBadgeStyle[acc.role] || roleBadgeStyle.ADMIN!;
                 const isActive = user?.role === acc.role;
                 const isLoading = switching === acc.role;
                 return (
@@ -149,16 +142,20 @@ export function Header({ title, subtitle }: { title: string; subtitle?: string }
                     key={acc.role}
                     onClick={() => handleFastRoleSwitch(acc)}
                     disabled={isActive || !!switching}
-                    className="w-full flex items-center justify-between px-3 py-2.5 text-left transition-colors hover:bg-white/5 disabled:opacity-50"
-                    style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}
+                    className="w-full flex items-center justify-between px-3 py-2.5 text-left transition-colors disabled:opacity-50"
+                    style={{
+                      borderBottom: "1px solid var(--kraft-line)",
+                      background: isActive ? "rgba(30,36,34,0.04)" : "transparent",
+                      borderLeft: `3px solid ${acc.tint}`,
+                    }}
                   >
                     <div>
-                      <p className="text-xs font-semibold text-white">{acc.label}</p>
-                      <p className="text-[10px] font-mono" style={{ color: bs.text }}>{acc.email}</p>
+                      <p className="text-xs font-semibold" style={{ color: "var(--ink)" }}>{acc.label}</p>
+                      <p className="text-[10px] font-mono" style={{ color: "#6B7169" }}>{acc.email}</p>
                     </div>
-                    {isActive && <Check size={14} style={{ color: bs.text }} />}
+                    {isActive && <Check size={14} style={{ color: acc.tint }} />}
                     {isLoading && (
-                      <svg className="animate-spin w-3 h-3" viewBox="0 0 24 24" style={{ color: bs.text }}>
+                      <svg className="animate-spin w-3 h-3" viewBox="0 0 24 24" style={{ color: acc.tint }}>
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                       </svg>
@@ -177,11 +174,11 @@ export function Header({ title, subtitle }: { title: string; subtitle?: string }
             className="relative p-2 rounded-lg hover:bg-gray-100 transition-colors"
             id="notification-bell"
           >
-            <Bell size={20} style={{ color: "var(--color-text-secondary)" }} />
+            <Bell size={20} style={{ color: "#5B6159" }} />
             {notifCount > 0 && (
               <span
                 className="absolute -top-0.5 -right-0.5 flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold text-white"
-                style={{ background: "var(--color-danger)" }}
+                style={{ background: "var(--manifest-red)" }}
               >
                 {notifCount > 9 ? "9+" : notifCount}
               </span>
@@ -191,18 +188,18 @@ export function Header({ title, subtitle }: { title: string; subtitle?: string }
           {showNotifs && (
             <div
               className="absolute right-0 top-12 w-96 max-h-[480px] overflow-y-auto rounded-xl shadow-2xl border animate-fade-in z-50"
-              style={{ background: "white", borderColor: "var(--color-border)" }}
+              style={{ background: "var(--paper)", borderColor: "var(--kraft-line)" }}
             >
               <div
                 className="flex items-center justify-between px-4 py-3 border-b"
-                style={{ borderColor: "var(--color-border)" }}
+                style={{ borderColor: "var(--kraft-line)" }}
               >
                 <h3 className="font-semibold text-sm">Notifikasi</h3>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={markAllRead}
                     className="text-xs flex items-center gap-1 px-2 py-1 rounded hover:bg-gray-100"
-                    style={{ color: "var(--color-primary-500)" }}
+                    style={{ color: roleStamp.tint }}
                   >
                     <CheckCheck size={14} /> Baca semua
                   </button>
@@ -223,20 +220,20 @@ export function Header({ title, subtitle }: { title: string; subtitle?: string }
                     <div
                       key={n.id}
                       className={`flex gap-3 px-4 py-3 border-b cursor-pointer hover:bg-gray-50 transition-colors ${
-                        !n.isRead ? "bg-primary-50/30" : ""
+                        !n.isRead ? "font-medium" : ""
                       }`}
-                      style={{ borderColor: "#f1f5f9" }}
+                      style={{ borderColor: "var(--kraft-line)", background: n.isRead ? "transparent" : "rgba(30,36,34,0.03)" }}
                       onClick={() => !n.isRead && markRead(n.id)}
                     >
                       <div className="flex-1 min-w-0">
-                        <p className={`text-sm ${!n.isRead ? "font-semibold" : ""}`}>{n.title}</p>
+                        <p className={`text-sm ${!n.isRead ? "font-semibold" : ""}`} style={{ color: "var(--ink)" }}>{n.title}</p>
                         <p
                           className="text-xs mt-0.5 truncate"
-                          style={{ color: "var(--color-text-secondary)" }}
+                          style={{ color: "#6B7169" }}
                         >
                           {n.message}
                         </p>
-                        <p className="text-[10px] mt-1" style={{ color: "var(--color-text-muted)" }}>
+                        <p className="text-[10px] mt-1" style={{ color: "#8A8F86" }}>
                           {new Date(n.createdAt).toLocaleString("id-ID")}
                         </p>
                       </div>
@@ -244,7 +241,7 @@ export function Header({ title, subtitle }: { title: string; subtitle?: string }
                         <div className="mt-1">
                           <div
                             className="w-2 h-2 rounded-full"
-                            style={{ background: "var(--color-primary-500)" }}
+                            style={{ background: roleStamp.tint }}
                           />
                         </div>
                       )}
@@ -260,19 +257,19 @@ export function Header({ title, subtitle }: { title: string; subtitle?: string }
         {user && (
           <div
             className="flex items-center gap-3 pl-3 border-l"
-            style={{ borderColor: "var(--color-border)" }}
+            style={{ borderColor: "var(--kraft-line)" }}
           >
             <div
               className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-white"
-              style={{ background: "linear-gradient(135deg, #6366f1, #4f46e5)" }}
+              style={{ background: roleStamp.tint }}
             >
               {user.name.charAt(0)}
             </div>
             <div className="hidden sm:block">
-              <p className="text-sm font-semibold" style={{ color: "var(--color-text-primary)" }}>
+              <p className="text-sm font-semibold" style={{ color: "var(--ink)" }}>
                 {user.name}
               </p>
-              <p className="text-[11px]" style={{ color: "var(--color-text-muted)" }}>
+              <p className="text-[11px]" style={{ color: "#6B7169" }}>
                 {user.role.replace("_", " ")}
               </p>
             </div>

@@ -7,6 +7,8 @@ import {
 } from "lucide-react";
 import { Header } from "~/components/layout/Header";
 import { api } from "~/lib/api";
+import { useAuth } from "~/hooks/useAuth";
+import { getRoleStampTheme } from "~/lib/roleTheme";
 import type { SupplyNode, SimulationResult } from "~/types";
 
 function formatRupiah(n: number): string {
@@ -34,6 +36,8 @@ const durations = [
 
 export default function SimulatorPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const roleStamp = getRoleStampTheme(user?.role || "OPS_MANAGER");
   const [nodes, setNodes] = useState<SupplyNode[]>([]);
   const [selectedNodeId, setSelectedNodeId] = useState("");
   const [selectedFailure, setSelectedFailure] = useState("");
@@ -85,7 +89,7 @@ export default function SimulatorPage() {
         >
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center"
-              style={{ background: "linear-gradient(135deg, #8b5cf6, #6d28d9)" }}>
+              style={{ background: roleStamp.tint }}>
               <FlaskConical size={20} className="text-white" />
             </div>
             <div>
@@ -181,7 +185,8 @@ export default function SimulatorPage() {
             <button
               type="submit"
               disabled={loading || !selectedNodeId || !selectedFailure}
-              className="btn btn-primary btn-lg w-full"
+              className="btn btn-lg w-full"
+              style={{ background: roleStamp.tint, color: "white" }}
             >
               {loading ? (
                 <span className="flex items-center gap-2">

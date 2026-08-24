@@ -8,11 +8,13 @@ import {
 import { Header } from "~/components/layout/Header";
 import { api } from "~/lib/api";
 import { useAuth } from "~/hooks/useAuth";
+import { getRoleStampTheme } from "~/lib/roleTheme";
 import type { Inventory } from "~/types";
 
 export default function InventoryPage() {
   const navigate = useNavigate();
-  const { isWarehouseSupervisor, user } = useAuth();
+  const { user } = useAuth();
+  const roleStamp = getRoleStampTheme(user?.role || "WAREHOUSE_SUPERVISOR");
   const [inventory, setInventory] = useState<Inventory[]>([]);
   const [summary, setSummary] = useState<Array<{
     nodeId: string; nodeName: string; capacity: number; currentLoad: number;
@@ -52,9 +54,9 @@ export default function InventoryPage() {
   });
 
   const statusIcon: Record<string, { icon: typeof AlertTriangle; color: string }> = {
-    CRITICAL: { icon: AlertTriangle, color: "#ef4444" },
-    NORMAL: { icon: Package, color: "#22c55e" },
-    OVERSTOCK: { icon: ArrowRightLeft, color: "#f59e0b" },
+    CRITICAL: { icon: AlertTriangle, color: "var(--manifest-red)" },
+    NORMAL: { icon: Package, color: "var(--yard-green)" },
+    OVERSTOCK: { icon: ArrowRightLeft, color: "var(--mimeo-violet)" },
   };
 
   const criticalCount = inventory.filter((i) => i.status === "CRITICAL").length;
@@ -70,9 +72,9 @@ export default function InventoryPage() {
         <div className="grid grid-cols-4 gap-5 mb-8">
           {[
             { label: "Total SKU", value: inventory.length, icon: Package, color: "#6366f1", bg: "#eef2ff" },
-            { label: "Critical", value: criticalCount, icon: AlertTriangle, color: "#ef4444", bg: "#fee2e2" },
-            { label: "Normal", value: normalCount, icon: Package, color: "#22c55e", bg: "#dcfce7" },
-            { label: "Overstock", value: overstockCount, icon: ArrowRightLeft, color: "#f59e0b", bg: "#fef3c7" },
+            { label: "Critical", value: criticalCount, icon: AlertTriangle, color: "var(--manifest-red)", bg: "#f7e3e1" },
+            { label: "Normal", value: normalCount, icon: Package, color: "var(--yard-green)", bg: "#e2efe6" },
+            { label: "Overstock", value: overstockCount, icon: ArrowRightLeft, color: "var(--mimeo-violet)", bg: "#ece8f1" },
           ].map((stat, i) => (
             <motion.div
               key={stat.label}
@@ -122,7 +124,7 @@ export default function InventoryPage() {
               }}
               disabled={adviceLoading}
               className="btn btn-sm"
-              style={{ background: "linear-gradient(135deg, #6366f1, #8b5cf6)", color: "white" }}
+              style={{ background: roleStamp.tint, color: "white" }}
             >
               {adviceLoading ? (
                 <svg className="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24">
@@ -165,11 +167,11 @@ export default function InventoryPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               className="card p-6 mb-8 border-indigo-500/30"
-              style={{ background: "linear-gradient(135deg, rgba(99,102,241,0.05) 0%, rgba(139,92,246,0.08) 100%)", border: "1px solid rgba(99,102,241,0.2)" }}
+              style={{ background: "var(--paper)", border: "1px solid var(--kraft-line)", borderLeft: `3px solid ${roleStamp.tint}` }}
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-lg bg-indigo-500/20 text-indigo-400">
+                  <div className="p-2 rounded-lg" style={{ background: roleStamp.tintSoft, color: roleStamp.tint }}>
                     <Sparkles size={18} />
                   </div>
                   <div>
@@ -193,7 +195,7 @@ export default function InventoryPage() {
                   {adviceList.map((rec: any, idx: number) => (
                     <div key={idx} className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
                       <div className="flex items-center justify-between mb-2">
-                        <span className="font-mono text-xs font-bold text-indigo-600">{rec.sku || rec.productName}</span>
+                        <span className="font-mono text-xs font-bold" style={{ color: roleStamp.tint }}>{rec.sku || rec.productName}</span>
                         <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
                           {rec.urgency || "HIGH PRIORITY"}
                         </span>
@@ -337,7 +339,10 @@ export default function InventoryPage() {
                           {item.safetyStock.toLocaleString()}
                         </td>
                         <td>
-                          <span className={`badge badge-${item.status === "CRITICAL" ? "critical" : item.status === "NORMAL" ? "low" : "medium"}`}>
+                          <span
+                            className={`stamp-badge ${item.status === "CRITICAL" ? "stamp-critical" : item.status === "NORMAL" ? "stamp-normal" : "stamp-overstock"}`}
+                            title={item.status}
+                          >
                             <IconComp size={10} />
                             {item.status}
                           </span>

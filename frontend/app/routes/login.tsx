@@ -41,13 +41,13 @@ export default function LoginPage() {
       {/* Left: Branding */}
       <div className="hidden lg:flex flex-1 flex-col justify-center items-center px-12">
         <div className="max-w-md text-center">
-          <img src="/logo.png" alt="NEXUS" className="h-28 mx-auto mb-8 drop-shadow-2xl" />
-          <h1 className="text-4xl font-bold text-white mb-3 tracking-tight">
+          <img src="/logo.png" alt="NEXUS" className="h-28 mx-auto mb-8" />
+          <h1 className="text-4xl font-bold mb-3 tracking-tight" style={{ color: "var(--ink)", fontFamily: "var(--font-display)" }}>
             See Everything.<br />
-            <span style={{ color: "#818cf8" }}>Predict Anything.</span><br />
+            <span style={{ color: "var(--port-blue)" }}>Predict Anything.</span><br />
             Decide Faster.
           </h1>
-          <p className="text-white/50 text-sm mt-6 leading-relaxed">
+          <p className="text-sm mt-6 leading-relaxed" style={{ color: "#5B6159" }}>
             Platform kecerdasan rantai pasok berbasis AI Multi-Agent.
             Monitor, prediksi, dan ambil keputusan secara real-time.
           </p>
@@ -55,7 +55,7 @@ export default function LoginPage() {
           {/* Feature pills */}
           <div className="flex flex-wrap justify-center gap-2 mt-8">
             {["6 AI Agents", "Real-time Map", "Decision Engine", "TTS Voice"].map((f) => (
-              <span key={f} className="px-3 py-1 rounded-full text-xs font-medium bg-white/10 text-white/70 border border-white/10">
+              <span key={f} className="px-3 py-1 rounded-full text-xs font-medium border" style={{ background: "white", color: "#5B6159", borderColor: "var(--kraft-line)" }}>
                 {f}
               </span>
             ))}
@@ -66,7 +66,7 @@ export default function LoginPage() {
       {/* Right: Login Form */}
       <div className="flex-1 flex items-center justify-center px-6">
         <div className="w-full max-w-md">
-          <div className="bg-white rounded-2xl shadow-2xl p-8 animate-fade-in-up">
+          <div className="bg-white rounded-2xl p-8 animate-fade-in-up" style={{ border: "1px solid var(--kraft-line)", boxShadow: "0 8px 24px rgba(30,36,34,0.08)" }}>
             <div className="text-center mb-8">
               <div className="lg:hidden mb-4">
                 <img src="/logo.png" alt="NEXUS" className="h-16 mx-auto" />
@@ -132,7 +132,8 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="btn btn-primary w-full btn-lg"
+                className="btn w-full btn-lg"
+                style={{ background: "var(--port-blue)", color: "white" }}
                 id="login-submit"
               >
                 {loading ? (

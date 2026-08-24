@@ -8,6 +8,7 @@ import {
 import { Header } from "~/components/layout/Header";
 import { api } from "~/lib/api";
 import { useAuth } from "~/hooks/useAuth";
+import { getRoleStampTheme } from "~/lib/roleTheme";
 import type { KPIData, Incident, Decision } from "~/types";
 
 function formatRupiah(n: number): string {
@@ -16,17 +17,26 @@ function formatRupiah(n: number): string {
   return `Rp ${n.toLocaleString("id-ID")}`;
 }
 
-const kpiConfig = [
+const kpiConfig: Array<{
+  key: keyof KPIData;
+  label: string;
+  icon: typeof TrendingUp;
+  suffix: string;
+  color: string;
+  bgColor: string;
+  isRupiah?: boolean;
+}> = [
   { key: "otdRate", label: "On-Time Delivery", icon: TrendingUp, suffix: "%", color: "#22c55e", bgColor: "#dcfce7" },
   { key: "activeShipments", label: "Active Shipments", icon: Truck, suffix: "", color: "#3b82f6", bgColor: "#dbeafe" },
   { key: "financialExposure", label: "Financial Exposure", icon: DollarSign, suffix: "", color: "#f59e0b", bgColor: "#fef3c7", isRupiah: true },
   { key: "openIncidents", label: "Open Incidents", icon: AlertTriangle, suffix: "", color: "#ef4444", bgColor: "#fee2e2" },
   { key: "inventoryHealthScore", label: "Inventory Health", icon: HeartPulse, suffix: "%", color: "#6366f1", bgColor: "#eef2ff" },
-] as const;
+];
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const { canSeeFinancials } = useAuth();
+  const { canSeeFinancials, user } = useAuth();
+  const roleStamp = getRoleStampTheme(user?.role || "OPS_MANAGER");
   const [kpi, setKpi] = useState<KPIData | null>(null);
   const [alerts, setAlerts] = useState<Incident[]>([]);
   const [decisions, setDecisions] = useState<Decision[]>([]);
@@ -48,11 +58,11 @@ export default function DashboardPage() {
     });
   }, [navigate]);
 
-  const severityColors: Record<string, string> = {
-    CRITICAL: "badge-critical",
-    HIGH: "badge-high",
-    MEDIUM: "badge-medium",
-    LOW: "badge-low",
+  const severityClass: Record<string, string> = {
+    CRITICAL: "stamp-critical",
+    HIGH: "stamp-overstock",
+    MEDIUM: "stamp-overstock",
+    LOW: "stamp-normal",
   };
 
   return (
@@ -76,7 +86,7 @@ export default function DashboardPage() {
                   <cfg.icon size={20} style={{ color: cfg.color }} />
                 </div>
                 {cfg.key === "otdRate" && kpi && (
-                  <span className="flex items-center text-xs font-medium" style={{ color: "#22c55e" }}>
+                  <span className="flex items-center text-xs font-medium" style={{ color: "var(--yard-green)" }}>
                     <ArrowUpRight size={14} /> 2.3%
                   </span>
                 )}
@@ -185,7 +195,7 @@ export default function DashboardPage() {
                             Opsi {d.selectedOption || "—"}
                           </td>
                           <td>
-                            <span className={`badge ${d.status === "ACCEPTED" ? "badge-low" : d.status === "REJECTED" ? "badge-critical" : "badge-medium"}`}>
+                            <span className={`stamp-badge ${d.status === "ACCEPTED" ? "stamp-normal" : d.status === "REJECTED" ? "stamp-critical" : "stamp-overstock"}`}>
                               {d.status}
                             </span>
                           </td>
@@ -215,7 +225,7 @@ export default function DashboardPage() {
                   <AlertTriangle size={16} style={{ color: "var(--color-danger)" }} />
                   Alert Feed
                 </h3>
-                <span className="badge badge-critical text-[10px]">{alerts.length}</span>
+                <span className="stamp-badge stamp-critical text-[10px]">{alerts.length}</span>
               </div>
               <div className="divide-y overflow-y-auto" style={{ maxHeight: 520, borderColor: "#f1f5f9" }}>
                 {alerts.length === 0 ? (
@@ -233,7 +243,7 @@ export default function DashboardPage() {
                       onClick={() => navigate(`/copilot`)}
                     >
                       <div className="flex items-start justify-between gap-2 mb-1">
-                        <span className={`badge text-[10px] ${severityColors[alert.severity || "MEDIUM"]}`}>
+                        <span className={`stamp-badge text-[10px] ${severityClass[alert.severity || "MEDIUM"]}`}>
                           {alert.severity || "MEDIUM"}
                         </span>
                         <span className="text-[10px] font-mono" style={{ color: "var(--color-text-muted)" }}>
@@ -245,7 +255,7 @@ export default function DashboardPage() {
                       </p>
                       <div className="flex items-center gap-2 mt-2">
                         {alert.shipment && (
-                          <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-gray-100">
+                          <span className="text-[11px] font-mono px-1.5 py-0.5 rounded" style={{ background: roleStamp.tintSoft, color: roleStamp.tint }}>
                             {alert.shipment.code}
                           </span>
                         )}
