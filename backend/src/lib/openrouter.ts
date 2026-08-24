@@ -15,13 +15,15 @@ export interface LLMResponse {
   usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
 }
 
+const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || "google/gemini-2.0-flash-lite-preview-02-05:free";
+
 const MODELS = {
-  riskAnalyst: "meta-llama/llama-3.1-8b-instruct:free",
-  decisionMaker: "mistralai/mistral-7b-instruct:free",
-  inventoryAdvisor: "meta-llama/llama-3.1-8b-instruct:free",
-  severityScorer: "meta-llama/llama-3.1-8b-instruct:free",
-  cascadeSimulator: "meta-llama/llama-3.1-8b-instruct:free",
-  fallback: "nousresearch/hermes-3-llama-3.1-405b:free",
+  riskAnalyst: OPENROUTER_MODEL,
+  decisionMaker: OPENROUTER_MODEL,
+  inventoryAdvisor: OPENROUTER_MODEL,
+  severityScorer: OPENROUTER_MODEL,
+  cascadeSimulator: OPENROUTER_MODEL,
+  fallback: OPENROUTER_MODEL,
 };
 
 export async function callLLM(

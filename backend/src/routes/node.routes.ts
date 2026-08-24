@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { prisma } from "../../lib/prisma.js";
+import { getNearestHub } from "../utils/geo.js";
 
 export const nodeRouter = Router();
 
@@ -8,7 +9,33 @@ nodeRouter.get("/", async (req, res) => {
   try {
     const { type, status } = req.query;
 
-    const where: Record<string, unknown> = {};
+    const activeShipments = await prisma.shipment.findMany({
+      where: { status: { not: "DELIVERED" } },
+      include: { originNode: true, destNode: true }
+    });
+    
+    const hubs = await prisma.supplyNode.findMany({
+      where: { type: { in: ["PORT", "AIRPORT", "STATION"] } },
+      select: { id: true, name: true, type: true, lat: true, lng: true }
+    });
+    
+    const activeNodeIds = new Set<string>();
+    for (const s of activeShipments) {
+      activeNodeIds.add(s.originNodeId);
+      activeNodeIds.add(s.destNodeId);
+      const tType = (s as any).transportType;
+      if (tType === "SHIP" || tType === "FLIGHT" || tType === "TRAIN") {
+        const hubType = tType === "SHIP" ? "PORT" : tType === "TRAIN" ? "STATION" : "AIRPORT";
+        const oHub = getNearestHub(s.originNode.lat, s.originNode.lng, hubType, hubs);
+        const dHub = getNearestHub(s.destNode.lat, s.destNode.lng, hubType, hubs);
+        if (oHub) activeNodeIds.add(oHub.id);
+        if (dHub) activeNodeIds.add(dHub.id);
+      }
+    }
+
+    const where: Record<string, unknown> = {
+      id: { in: Array.from(activeNodeIds) }
+    };
     if (type) where.type = type;
     if (status) where.status = status;
 

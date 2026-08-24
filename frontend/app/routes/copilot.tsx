@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   BrainCircuit, Send, Loader2, AlertTriangle, CheckCircle2,
   XCircle, ChevronDown, ChevronUp, Volume2, VolumeX, Sparkles,
-  TrendingUp, DollarSign, Clock, Shield,
+  TrendingUp, DollarSign, Clock, Shield, Database, ExternalLink,
 } from "lucide-react";
 import { Header } from "~/components/layout/Header";
 import { api } from "~/lib/api";
@@ -312,6 +312,75 @@ export default function CopilotPage() {
                     {(result.riskAssessment.reasoning as string) || "—"}
                   </p>
                 </div>
+              </div>
+            </motion.div>
+
+            {/* Real-Time Data Sources */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="card p-6"
+            >
+              <h3 className="font-semibold text-lg mb-4 flex items-center gap-2"
+                style={{ color: "var(--color-text-primary)" }}>
+                <Database size={20} style={{ color: "var(--color-primary-500)" }} />
+                Real-Time Data Sources
+              </h3>
+              <div className="flex flex-wrap gap-3">
+                <div className="px-3 py-2 rounded-lg text-sm font-medium border flex items-center gap-1.5" style={{ background: "var(--color-page-bg)", borderColor: "var(--color-border)", color: "var(--color-text-primary)" }}>
+                  <Database size={14} /> Internal PostgreSQL
+                </div>
+                {result.context.weather && (
+                  <a href={(result.context.weather as any).source_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-colors cursor-pointer hover:bg-sky-50" style={{ background: "rgba(14, 165, 233, 0.1)", borderColor: "rgba(14, 165, 233, 0.2)", color: "#0284c7" }}>
+                    <ExternalLink size={14} /> 🌤️ {(result.context.weather as any).ui_summary}
+                  </a>
+                )}
+                {result.context.seismic_activity && (
+                  <a href={(result.context.seismic_activity as any).source_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-colors cursor-pointer hover:bg-red-50" style={{ background: "rgba(239, 68, 68, 0.1)", borderColor: "rgba(239, 68, 68, 0.2)", color: "#dc2626" }}>
+                    <ExternalLink size={14} /> 🌋 {(result.context.seismic_activity as any).ui_summary}
+                  </a>
+                )}
+                {result.context.logistics_calendar && (
+                  <a href={(result.context.logistics_calendar as any).source_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-colors cursor-pointer hover:bg-amber-50" style={{ background: "rgba(245, 158, 11, 0.1)", borderColor: "rgba(245, 158, 11, 0.2)", color: "#d97706" }}>
+                    <ExternalLink size={14} /> 📅 {(result.context.logistics_calendar as any).ui_summary}
+                  </a>
+                )}
+                {result.context.global_economy && (
+                  <a href={(result.context.global_economy as any).source_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-colors cursor-pointer hover:bg-emerald-50" style={{ background: "rgba(16, 185, 129, 0.1)", borderColor: "rgba(16, 185, 129, 0.2)", color: "#059669" }}>
+                    <ExternalLink size={14} /> 💱 {(result.context.global_economy as any).ui_summary}
+                  </a>
+                )}
+                {result.context.space_weather && (
+                  <a href={(result.context.space_weather as any).source_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-colors cursor-pointer hover:bg-violet-50" style={{ background: "rgba(139, 92, 246, 0.1)", borderColor: "rgba(139, 92, 246, 0.2)", color: "#7c3aed" }}>
+                    <ExternalLink size={14} /> 🛰️ {(result.context.space_weather as any).ui_summary}
+                  </a>
+                )}
+                {result.context.air_quality && (
+                  <a href={(result.context.air_quality as any).source_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-colors cursor-pointer hover:bg-slate-50" style={{ background: "rgba(100, 116, 139, 0.1)", borderColor: "rgba(100, 116, 139, 0.2)", color: "#475569" }}>
+                    <ExternalLink size={14} /> 🌫️ {(result.context.air_quality as any).ui_summary}
+                  </a>
+                )}
+                {result.context.marine_weather && (
+                  <a href={(result.context.marine_weather as any).source_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-colors cursor-pointer hover:bg-sky-50" style={{ background: "rgba(56, 189, 248, 0.1)", borderColor: "rgba(56, 189, 248, 0.2)", color: "#0369a1" }}>
+                    <ExternalLink size={14} /> 🌊 {(result.context.marine_weather as any).ui_summary}
+                  </a>
+                )}
+                {result.context.road_routing && (
+                  <a href={(result.context.road_routing as any).source_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-colors cursor-pointer hover:bg-rose-50" style={{ background: "rgba(244, 63, 94, 0.1)", borderColor: "rgba(244, 63, 94, 0.2)", color: "#e11d48" }}>
+                    <ExternalLink size={14} /> 🚦 {(result.context.road_routing as any).ui_summary}
+                  </a>
+                )}
+                {result.context.regional_crisis && (
+                  <a href={(result.context.regional_crisis as any).source_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-colors cursor-pointer hover:bg-pink-50" style={{ background: "rgba(236, 72, 153, 0.1)", borderColor: "rgba(236, 72, 153, 0.2)", color: "#db2777" }}>
+                    <ExternalLink size={14} /> 📰 {(result.context.regional_crisis as any).ui_summary}
+                  </a>
+                )}
+                {result.context.national_news && (
+                  <a href={(result.context.national_news as any).source_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-colors cursor-pointer hover:bg-zinc-50" style={{ background: "rgba(82, 82, 91, 0.1)", borderColor: "rgba(82, 82, 91, 0.2)", color: "#3f3f46" }}>
+                    <ExternalLink size={14} /> 🗞️ {(result.context.national_news as any).ui_summary}
+                  </a>
+                )}
               </div>
             </motion.div>
 

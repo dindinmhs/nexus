@@ -209,6 +209,55 @@ async function main() {
         status: "ACTIVE",
       },
     }),
+    prisma.supplyNode.create({
+      data: {
+        name: "Pelabuhan Makassar",
+        type: "PORT",
+        lat: -5.1272,
+        lng: 119.4103,
+        address: "Makassar, Sulawesi Selatan",
+        capacity: 40000,
+        currentLoad: 15000,
+        status: "ACTIVE",
+      },
+    }),
+    // Airports (3)
+    prisma.supplyNode.create({
+      data: {
+        name: "Bandara Soekarno-Hatta (CGK)",
+        type: "AIRPORT",
+        lat: -6.1256,
+        lng: 106.6558,
+        address: "Tangerang, Banten",
+        capacity: 10000,
+        currentLoad: 5000,
+        status: "ACTIVE",
+      }
+    }),
+    prisma.supplyNode.create({
+      data: {
+        name: "Bandara Ngurah Rai (DPS)",
+        type: "AIRPORT",
+        lat: -8.7482,
+        lng: 115.1668,
+        address: "Badung, Bali",
+        capacity: 5000,
+        currentLoad: 3000,
+        status: "ACTIVE",
+      }
+    }),
+    prisma.supplyNode.create({
+      data: {
+        name: "Bandara Kualanamu (KNO)",
+        type: "AIRPORT",
+        lat: 3.6422,
+        lng: 98.8778,
+        address: "Deli Serdang, Sumatera Utara",
+        capacity: 7000,
+        currentLoad: 4000,
+        status: "ACTIVE",
+      }
+    })
   ]);
   console.log(`✅ Seeded ${nodes.length} supply nodes`);
 
@@ -217,6 +266,7 @@ async function main() {
     gudangJakarta, gudangCikarang, gudangBandung, gudangSurabaya, gudangBali,
     gudangMakassar, gudangBalikpapan, gudangPalembang,
     portPriok, portBelawan,
+    airportCGK, airportDPS, airportKNO
   ] = nodes;
 
   // ============== 2. SUPPLIERS ==============
@@ -311,7 +361,7 @@ async function main() {
   const shipments = await Promise.all([
     prisma.shipment.create({
       data: {
-        code: "SHP-0001", originNodeId: supplierMedan!.id, destNodeId: gudangJakarta!.id, carrierId: carrierMaju!.id,
+        code: "SHP-0001", transportType: "SHIP", originNodeId: supplierMedan!.id, destNodeId: gudangJakarta!.id, carrierId: carrierMaju!.id,
         currentLat: 2.5, currentLng: 101.5, status: "ON_TRACK", cargoValue: BigInt(450000000),
         commodity: "Komponen Elektronik", weightKg: 2500, etaOriginal: new Date(now.getTime() + 3 * day),
         etaPredicted: new Date(now.getTime() + 3 * day),
@@ -319,7 +369,7 @@ async function main() {
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0002", originNodeId: supplierKarawang!.id, destNodeId: gudangCikarang!.id, carrierId: carrierCepat!.id,
+        code: "SHP-0002", transportType: "TRUCK", originNodeId: supplierKarawang!.id, destNodeId: gudangCikarang!.id, carrierId: carrierCepat!.id,
         currentLat: -6.31, currentLng: 107.2, status: "ON_TRACK", cargoValue: BigInt(120000000),
         commodity: "Bahan Baku Plastik", weightKg: 5000, etaOriginal: new Date(now.getTime() + 1 * day),
         etaPredicted: new Date(now.getTime() + 1 * day),
@@ -327,7 +377,7 @@ async function main() {
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0003", originNodeId: supplierSurabaya!.id, destNodeId: gudangBali!.id, carrierId: carrierAntar!.id,
+        code: "SHP-0003", transportType: "TRUCK", originNodeId: supplierSurabaya!.id, destNodeId: gudangBali!.id, carrierId: carrierAntar!.id,
         currentLat: -7.8, currentLng: 114.0, status: "AT_RISK", cargoValue: BigInt(340000000),
         commodity: "Peralatan Mesin", weightKg: 8000, etaOriginal: new Date(now.getTime() + 2 * day),
         etaPredicted: new Date(now.getTime() + 6 * day),
@@ -335,14 +385,14 @@ async function main() {
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0004", originNodeId: gudangJakarta!.id, destNodeId: gudangBandung!.id, carrierId: carrierMaju!.id,
+        code: "SHP-0004", transportType: "TRUCK", originNodeId: gudangJakarta!.id, destNodeId: gudangBandung!.id, carrierId: carrierMaju!.id,
         currentLat: -6.6, currentLng: 107.0, status: "ON_TRACK", cargoValue: BigInt(85000000),
         commodity: "Consumer Goods", weightKg: 3000, etaOriginal: new Date(now.getTime() + 1 * day),
       },
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0005", originNodeId: portPriok!.id, destNodeId: gudangCikarang!.id, carrierId: carrierCepat!.id,
+        code: "SHP-0005", transportType: "TRUCK", originNodeId: portPriok!.id, destNodeId: gudangCikarang!.id, carrierId: carrierCepat!.id,
         currentLat: -6.15, currentLng: 106.9, status: "DELAYED", cargoValue: BigInt(780000000),
         commodity: "Suku Cadang Otomotif", weightKg: 12000, etaOriginal: new Date(now.getTime() - 1 * day),
         etaPredicted: new Date(now.getTime() + 3 * day),
@@ -350,14 +400,14 @@ async function main() {
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0006", originNodeId: supplierSemarang!.id, destNodeId: gudangSurabaya!.id, carrierId: carrierAntar!.id,
+        code: "SHP-0006", transportType: "TRUCK", originNodeId: supplierSemarang!.id, destNodeId: gudangSurabaya!.id, carrierId: carrierAntar!.id,
         currentLat: -7.1, currentLng: 111.5, status: "ON_TRACK", cargoValue: BigInt(200000000),
         commodity: "Tekstil", weightKg: 4000, etaOriginal: new Date(now.getTime() + 2 * day),
       },
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0007", originNodeId: gudangSurabaya!.id, destNodeId: gudangMakassar!.id, carrierId: carrierMaju!.id,
+        code: "SHP-0007", transportType: "SHIP", originNodeId: gudangSurabaya!.id, destNodeId: gudangMakassar!.id, carrierId: carrierMaju!.id,
         currentLat: -6.5, currentLng: 115.0, status: "AT_RISK", cargoValue: BigInt(520000000),
         commodity: "Elektronik Konsumer", weightKg: 6000, etaOriginal: new Date(now.getTime() + 4 * day),
         etaPredicted: new Date(now.getTime() + 7 * day),
@@ -365,21 +415,21 @@ async function main() {
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0008", originNodeId: supplierMedan!.id, destNodeId: portBelawan!.id, carrierId: carrierCepat!.id,
+        code: "SHP-0008", transportType: "TRUCK", originNodeId: supplierMedan!.id, destNodeId: portBelawan!.id, carrierId: carrierCepat!.id,
         currentLat: 3.7, currentLng: 98.68, status: "ON_TRACK", cargoValue: BigInt(95000000),
         commodity: "Karet Alam", weightKg: 10000, etaOriginal: new Date(now.getTime() + 1 * day),
       },
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0009", originNodeId: gudangCikarang!.id, destNodeId: gudangPalembang!.id, carrierId: carrierAntar!.id,
+        code: "SHP-0009", transportType: "TRUCK", originNodeId: gudangCikarang!.id, destNodeId: gudangPalembang!.id, carrierId: carrierAntar!.id,
         currentLat: -4.5, currentLng: 105.5, status: "ON_TRACK", cargoValue: BigInt(310000000),
         commodity: "FMCG Products", weightKg: 7000, etaOriginal: new Date(now.getTime() + 3 * day),
       },
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0010", originNodeId: portPriok!.id, destNodeId: gudangBalikpapan!.id, carrierId: carrierMaju!.id,
+        code: "SHP-0010", transportType: "SHIP", originNodeId: portPriok!.id, destNodeId: gudangBalikpapan!.id, carrierId: carrierMaju!.id,
         currentLat: -3.0, currentLng: 112.0, status: "DISRUPTED", cargoValue: BigInt(650000000),
         commodity: "Alat Berat", weightKg: 20000, etaOriginal: new Date(now.getTime() - 2 * day),
         etaPredicted: new Date(now.getTime() + 5 * day),
@@ -387,28 +437,28 @@ async function main() {
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0011", originNodeId: supplierKarawang!.id, destNodeId: gudangJakarta!.id, carrierId: carrierCepat!.id,
+        code: "SHP-0011", transportType: "TRUCK", originNodeId: supplierKarawang!.id, destNodeId: gudangJakarta!.id, carrierId: carrierCepat!.id,
         currentLat: -6.25, currentLng: 107.0, status: "ON_TRACK", cargoValue: BigInt(175000000),
         commodity: "Kemasan Produk", weightKg: 3500, etaOriginal: new Date(now.getTime() + 1 * day),
       },
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0012", originNodeId: gudangBandung!.id, destNodeId: gudangSurabaya!.id, carrierId: carrierAntar!.id,
+        code: "SHP-0012", transportType: "TRUCK", originNodeId: gudangBandung!.id, destNodeId: gudangSurabaya!.id, carrierId: carrierAntar!.id,
         currentLat: -7.0, currentLng: 109.5, status: "ON_TRACK", cargoValue: BigInt(290000000),
         commodity: "Farmasi", weightKg: 1500, etaOriginal: new Date(now.getTime() + 2 * day),
       },
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0013", originNodeId: supplierMakassar!.id, destNodeId: gudangMakassar!.id, carrierId: carrierMaju!.id,
+        code: "SHP-0013", transportType: "TRUCK", originNodeId: supplierMakassar!.id, destNodeId: gudangMakassar!.id, carrierId: carrierMaju!.id,
         currentLat: -5.14, currentLng: 119.43, status: "DELIVERED", cargoValue: BigInt(60000000),
         commodity: "Bahan Bangunan", weightKg: 15000, etaOriginal: new Date(now.getTime() - 3 * day),
       },
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0014", originNodeId: gudangJakarta!.id, destNodeId: gudangBali!.id, carrierId: carrierCepat!.id,
+        code: "SHP-0014", transportType: "FLIGHT", originNodeId: gudangJakarta!.id, destNodeId: gudangBali!.id, carrierId: carrierCepat!.id,
         currentLat: -7.5, currentLng: 112.5, status: "AT_RISK", cargoValue: BigInt(410000000),
         commodity: "Produk Kosmetik", weightKg: 2000, etaOriginal: new Date(now.getTime() + 3 * day),
         etaPredicted: new Date(now.getTime() + 5 * day),
@@ -416,14 +466,14 @@ async function main() {
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0015", originNodeId: portBelawan!.id, destNodeId: gudangPalembang!.id, carrierId: carrierAntar!.id,
+        code: "SHP-0015", transportType: "SHIP", originNodeId: portBelawan!.id, destNodeId: gudangPalembang!.id, carrierId: carrierAntar!.id,
         currentLat: 1.0, currentLng: 103.0, status: "ON_TRACK", cargoValue: BigInt(230000000),
         commodity: "Minyak Kelapa Sawit", weightKg: 25000, etaOriginal: new Date(now.getTime() + 4 * day),
       },
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0016", originNodeId: supplierSurabaya!.id, destNodeId: gudangBalikpapan!.id, carrierId: carrierMaju!.id,
+        code: "SHP-0016", transportType: "SHIP", originNodeId: supplierSurabaya!.id, destNodeId: gudangBalikpapan!.id, carrierId: carrierMaju!.id,
         currentLat: -4.0, currentLng: 115.0, status: "DELAYED", cargoValue: BigInt(380000000),
         commodity: "Komponen Otomotif", weightKg: 9000, etaOriginal: new Date(now.getTime() - 1 * day),
         etaPredicted: new Date(now.getTime() + 2 * day),
@@ -431,28 +481,28 @@ async function main() {
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0017", originNodeId: gudangPalembang!.id, destNodeId: gudangJakarta!.id, carrierId: carrierCepat!.id,
+        code: "SHP-0017", transportType: "TRUCK", originNodeId: gudangPalembang!.id, destNodeId: gudangJakarta!.id, carrierId: carrierCepat!.id,
         currentLat: -4.5, currentLng: 105.8, status: "ON_TRACK", cargoValue: BigInt(140000000),
         commodity: "Pupuk", weightKg: 18000, etaOriginal: new Date(now.getTime() + 2 * day),
       },
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0018", originNodeId: gudangMakassar!.id, destNodeId: gudangBali!.id, carrierId: carrierAntar!.id,
+        code: "SHP-0018", transportType: "SHIP", originNodeId: gudangMakassar!.id, destNodeId: gudangBali!.id, carrierId: carrierAntar!.id,
         currentLat: -7.0, currentLng: 117.0, status: "ON_TRACK", cargoValue: BigInt(195000000),
         commodity: "Makanan Olahan", weightKg: 5500, etaOriginal: new Date(now.getTime() + 3 * day),
       },
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0019", originNodeId: supplierSemarang!.id, destNodeId: gudangBandung!.id, carrierId: carrierMaju!.id,
+        code: "SHP-0019", transportType: "TRUCK", originNodeId: supplierSemarang!.id, destNodeId: gudangBandung!.id, carrierId: carrierMaju!.id,
         currentLat: -6.95, currentLng: 109.0, status: "DELIVERED", cargoValue: BigInt(75000000),
         commodity: "Kertas & Packaging", weightKg: 8000, etaOriginal: new Date(now.getTime() - 2 * day),
       },
     }),
     prisma.shipment.create({
       data: {
-        code: "SHP-0020", originNodeId: gudangCikarang!.id, destNodeId: gudangSurabaya!.id, carrierId: carrierCepat!.id,
+        code: "SHP-0020", transportType: "TRAIN", originNodeId: gudangCikarang!.id, destNodeId: gudangSurabaya!.id, carrierId: carrierCepat!.id,
         currentLat: -6.8, currentLng: 110.0, status: "ON_TRACK", cargoValue: BigInt(260000000),
         commodity: "Peralatan Listrik", weightKg: 4500, etaOriginal: new Date(now.getTime() + 2 * day),
       },

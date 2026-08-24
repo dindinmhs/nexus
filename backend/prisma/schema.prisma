@@ -24,6 +24,8 @@ enum NodeType {
   MANUFACTURER
   DISTRIBUTION_CENTER
   PORT
+  AIRPORT
+  STATION
   CUSTOMER
 }
 
@@ -156,26 +158,34 @@ model Carrier {
   createdAt     DateTime   @default(now())
 }
 
+enum TransportType {
+  TRUCK
+  SHIP
+  FLIGHT
+  TRAIN
+}
+
 model Shipment {
-  id           String         @id @default(cuid())
-  code         String         @unique
-  originNodeId String
-  originNode   SupplyNode     @relation("ShipmentOrigin", fields: [originNodeId], references: [id])
-  destNodeId   String
-  destNode     SupplyNode     @relation("ShipmentDest", fields: [destNodeId], references: [id])
-  carrierId    String
-  carrier      Carrier        @relation(fields: [carrierId], references: [id])
-  currentLat   Float?
-  currentLng   Float?
-  status       ShipmentStatus @default(ON_TRACK)
-  cargoValue   BigInt
-  commodity    String
-  weightKg     Float?
-  etaOriginal  DateTime
-  etaPredicted DateTime?
-  lastUpdate   DateTime       @default(now())
-  createdAt    DateTime       @default(now())
-  incidents    Incident[]
+  id            String         @id @default(cuid())
+  code          String         @unique
+  originNodeId  String
+  originNode    SupplyNode     @relation("ShipmentOrigin", fields: [originNodeId], references: [id])
+  destNodeId    String
+  destNode      SupplyNode     @relation("ShipmentDest", fields: [destNodeId], references: [id])
+  carrierId     String
+  carrier       Carrier        @relation(fields: [carrierId], references: [id])
+  transportType TransportType  @default(TRUCK)
+  currentLat    Float?
+  currentLng    Float?
+  status        ShipmentStatus @default(ON_TRACK)
+  cargoValue    BigInt
+  commodity     String
+  weightKg      Float?
+  etaOriginal   DateTime
+  etaPredicted  DateTime?
+  lastUpdate    DateTime       @default(now())
+  createdAt     DateTime       @default(now())
+  incidents     Incident[]
 
   @@index([carrierId, status])
   @@index([originNodeId])

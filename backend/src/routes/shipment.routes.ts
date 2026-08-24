@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { prisma } from "../../lib/prisma.js";
+import { getNearestHub } from "../utils/geo.js";
 
 export const shipmentRouter = Router();
 
@@ -21,11 +22,30 @@ shipmentRouter.get("/", async (req, res) => {
       orderBy: { createdAt: "desc" },
     });
 
-    // Convert BigInt to string for JSON serialization
-    const serialized = shipments.map((s) => ({
-      ...s,
-      cargoValue: s.cargoValue.toString(),
-    }));
+    const hubs = await prisma.supplyNode.findMany({
+      where: { type: { in: ["PORT", "AIRPORT", "STATION"] } },
+      select: { id: true, name: true, type: true, lat: true, lng: true }
+    });
+
+    // Convert BigInt to string and attach computed hubs
+    const serialized = shipments.map((s) => {
+      let originHub = null;
+      let destHub = null;
+      
+      const tType = (s as any).transportType;
+      if (tType === "SHIP" || tType === "FLIGHT" || tType === "TRAIN") {
+        const hubType = tType === "SHIP" ? "PORT" : tType === "TRAIN" ? "STATION" : "AIRPORT";
+        originHub = getNearestHub(s.originNode.lat, s.originNode.lng, hubType, hubs);
+        destHub = getNearestHub(s.destNode.lat, s.destNode.lng, hubType, hubs);
+      }
+      
+      return {
+        ...s,
+        cargoValue: s.cargoValue.toString(),
+        originHub,
+        destHub
+      };
+    });
 
     res.json(serialized);
   } catch (err) {
