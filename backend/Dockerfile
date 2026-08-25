@@ -13,8 +13,8 @@ COPY . .
 # Generate Prisma Client
 RUN npx prisma generate
 
-# Make entrypoint script executable
-RUN chmod +x entrypoint.sh
+# Make entrypoint script executable and fix Windows CRLF line endings
+RUN apk add --no-cache dos2unix && dos2unix entrypoint.sh && chmod +x entrypoint.sh
 
 EXPOSE 8000
 
