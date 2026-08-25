@@ -104,7 +104,32 @@ PENTING: Gunakan ID yang valid dari database saat mengisi executable_action.`,
       },
       {
         role: "user",
-        content: `KONTEKS INSIDEN:\n${contextStr}\n\nRISK ASSESSMENT:\n${JSON.stringify(riskAssessment)}\n\nBerdasarkan hasil usulan tool yang kamu jalankan, berikan laporan akhir dalam format JSON SAJA:\n{\n  "options": [\n    {\n      "id": "A",\n      "title": "<judul tindakan utama>",\n      "description": "<deskripsi singkat>",\n      "additional_cost": <number dalam Rupiah>,\n      "delay_reduction": "<deskripsi pengurangan delay>",\n      "risk_level": "LOW|MEDIUM|HIGH",\n      "downstream_impact": "<dampak ke downstream>",\n      "confidence": <number 0-100>,\n      "executable_action": {\n        "type": "REROUTE_SHIPMENT|UPDATE_NODE_STATUS|NONE",\n        "shipmentId": "<optional id string dari context/tools>",\n        "destNodeId": "<optional id string dari search_nearby_nodes>",\n        "nodeId": "<optional id string dari context/tools>",\n        "status": "<OFFLINE|ACTIVE|MAINTENANCE>"\n      }\n    },\n    { "id": "B", ... },\n    { "id": "C", ... }\n  ]\n}`,
+        content: `KONTEKS INSIDEN:\n${contextStr}\n\nRISK ASSESSMENT:\n${JSON.stringify(riskAssessment)}\n\nBerdasarkan hasil usulan tool yang kamu jalankan, berikan laporan akhir dalam format JSON SAJA:
+{
+  "options": [
+    {
+      "id": "A",
+      "title": "<judul tindakan utama>",
+      "description": "<deskripsi singkat>",
+      "additional_cost": <number dalam Rupiah>,
+      "delay_reduction": "<deskripsi pengurangan delay>",
+      "risk_level": "LOW|MEDIUM|HIGH",
+      "downstream_impact": "<dampak ke downstream>",
+      "confidence": <number 0-100>,
+      "executable_actions": [
+        {
+          "type": "REROUTE_SHIPMENT|UPDATE_NODE_STATUS|UPDATE_SHIPMENT_STATUS",
+          "shipmentId": "<optional id string dari context/tools>",
+          "destNodeId": "<optional id string dari search_nearby_nodes>",
+          "nodeId": "<optional id string dari context/tools>",
+          "status": "<OFFLINE|ACTIVE|MAINTENANCE|DISRUPTED|DELAYED|AT_RISK>"
+        }
+      ]
+    },
+    { "id": "B", ... },
+    { "id": "C", ... }
+  ]
+}`,
       },
     ],
     AGENT_TOOLS,

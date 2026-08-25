@@ -33,7 +33,7 @@ const allNavItems: NavConfig[] = [
   {
     to: "/map",
     icon: Map,
-    label: "Supply Chain Map",
+    label: "Supply Chain Control Tower",
     allowedRoles: ["ADMIN", "OPS_MANAGER", "WAREHOUSE_SUPERVISOR", "CARRIER"],
   },
   {

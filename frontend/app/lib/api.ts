@@ -1,6 +1,6 @@
 // API Client for NEXUS Backend
 
-const API_BASE = "";
+const API_BASE = import.meta.env.VITE_API_URL || "";
 
 function getToken(): string | null {
   if (typeof window === "undefined") return null;

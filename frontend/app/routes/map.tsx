@@ -595,7 +595,7 @@ export default function MapPage() {
         </div>
       )}
 
-      <Header title="Supply Chain Map" subtitle="Peta geografis seluruh node dan pengiriman" />
+      <Header title="Supply Chain Control Tower" subtitle="Pusat kendali visibilitas seluruh node dan rute pengiriman" />
 
       <div className="flex-1 flex overflow-hidden">
         {/* ===== LEFT: MAP ===== */}

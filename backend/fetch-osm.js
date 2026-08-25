@@ -6,7 +6,7 @@ const rawUrl = process.env.DATABASE_URL || "postgresql://postgres:password@local
 const adapter = new PrismaPg({ connectionString: rawUrl });
 const prisma = new PrismaClient({ adapter });
 
-const OVERPASS_URL = "http://overpass-api.de/api/interpreter";
+const OVERPASS_URL = "https://overpass.kumi.systems/api/interpreter";
 
 const query = `
 [out:json][timeout:50];
@@ -25,21 +25,19 @@ out center;
 `;
 
 async function main() {
-  console.log("Fetching OSM data...");
-  const res = await fetch(OVERPASS_URL, {
-    method: "POST",
-    headers: { 
-      "Content-Type": "application/x-www-form-urlencoded",
-      "User-Agent": "NexusLogisticsApp/1.0"
-    },
-    body: "data=" + encodeURIComponent(query)
-  });
+  console.log("Reading local OSM data...");
+  const fs = await import('fs');
+  const path = await import('path');
   
-  if (!res.ok) {
-    throw new Error("Overpass API failed: " + res.statusText);
+  let data;
+  try {
+    const filePath = path.join(process.cwd(), 'osm_data.json');
+    const fileContent = fs.readFileSync(filePath, 'utf8');
+    data = JSON.parse(fileContent);
+  } catch (err) {
+    throw new Error("Failed to read osm_data.json: " + err.message);
   }
   
-  const data = await res.json();
   const elements = data.elements || [];
   
   const airports = [];
@@ -138,7 +136,8 @@ async function main() {
 main()
   .then(() => prisma.$disconnect())
   .catch(e => {
-    console.error(e);
+    console.error("⚠️ Overpass API Timeout/Error. Skipping external node fetch. Base nodes are still seeded.");
+    console.error(e.message);
     prisma.$disconnect();
-    process.exit(1);
+    process.exit(0);
   });

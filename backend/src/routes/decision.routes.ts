@@ -28,39 +28,66 @@ decisionRouter.post("/:id/accept", async (req, res) => {
     const optionsArray = decision.optionsJson as any[];
     const chosenOption = optionsArray?.find((o: any) => o.id === selectedOption);
     
-    if (chosenOption && chosenOption.executable_action) {
-      const action = chosenOption.executable_action;
-      try {
-        if (action.type === "REROUTE_SHIPMENT" && action.shipmentId && action.destNodeId) {
-          // Verify shipment exists to prevent Prisma P2025 error
-          const shipmentExists = await prisma.shipment.findUnique({ where: { id: action.shipmentId } });
-          const destNodeExists = await prisma.supplyNode.findUnique({ where: { id: action.destNodeId } });
-          
-          if (shipmentExists && destNodeExists) {
-            await prisma.shipment.update({
-              where: { id: action.shipmentId },
-              data: { destNodeId: action.destNodeId, status: "ON_TRACK" }
-            });
-            console.log(`🚀 [Agent Action] Rerouted Shipment ${action.shipmentId} to Node ${action.destNodeId}`);
-          } else {
-            console.warn(`⚠️ [Agent Action] Reroute failed: Shipment or DestNode not found in DB (AI hallucinated ID)`);
+    if (chosenOption && (chosenOption.executable_actions || chosenOption.executable_action)) {
+      // Support both array and single object for backward compatibility
+      const actions = Array.isArray(chosenOption.executable_actions) 
+        ? chosenOption.executable_actions 
+        : [chosenOption.executable_action].filter(Boolean);
+
+      for (const action of actions) {
+        try {
+          if (action.type === "REROUTE_SHIPMENT" && action.shipmentId && action.destNodeId) {
+            // Verify shipment exists to prevent Prisma P2025 error
+            const shipmentExists = await prisma.shipment.findUnique({ where: { id: action.shipmentId } });
+            const destNodeExists = await prisma.supplyNode.findUnique({ where: { id: action.destNodeId } });
+            
+            if (shipmentExists && destNodeExists) {
+              await prisma.shipment.update({
+                where: { id: action.shipmentId },
+                data: { destNodeId: action.destNodeId, status: "ON_TRACK" }
+              });
+              console.log(`🚀 [Agent Action] Rerouted Shipment ${action.shipmentId} to Node ${action.destNodeId}`);
+            } else {
+              console.warn(`⚠️ [Agent Action] Reroute failed: Shipment or DestNode not found in DB (AI hallucinated ID)`);
+            }
+          } else if (action.type === "UPDATE_SHIPMENT_STATUS" && action.shipmentId && action.status) {
+            const shipmentExists = await prisma.shipment.findUnique({ where: { id: action.shipmentId } });
+            if (shipmentExists) {
+              await prisma.shipment.update({
+                where: { id: action.shipmentId },
+                data: { status: action.status }
+              });
+              console.log(`🚀 [Agent Action] Updated Shipment ${action.shipmentId} status to ${action.status}`);
+            }
+          } else if (action.type === "UPDATE_NODE_STATUS" && action.nodeId && action.status) {
+            const nodeExists = await prisma.supplyNode.findUnique({ where: { id: action.nodeId } });
+            
+            if (nodeExists) {
+              await prisma.supplyNode.update({
+                where: { id: action.nodeId },
+                data: { status: action.status }
+              });
+              console.log(`🚀 [Agent Action] Updated Node ${action.nodeId} status to ${action.status}`);
+
+              // If node goes offline, cascade disruption to all active connected shipments
+              if (action.status === "OFFLINE") {
+                await prisma.shipment.updateMany({
+                  where: {
+                    OR: [{ originNodeId: action.nodeId }, { destNodeId: action.nodeId }],
+                    status: { notIn: ["DELIVERED", "CANCELLED"] }
+                  },
+                  data: { status: "DISRUPTED" }
+                });
+                console.log(`🚀 [Agent Action] Cascaded DISRUPTED status to shipments connected to Node ${action.nodeId}`);
+              }
+            } else {
+              console.warn(`⚠️ [Agent Action] Update Node failed: Node not found in DB (AI hallucinated ID)`);
+            }
           }
-        } else if (action.type === "UPDATE_NODE_STATUS" && action.nodeId && action.status) {
-          const nodeExists = await prisma.supplyNode.findUnique({ where: { id: action.nodeId } });
-          
-          if (nodeExists) {
-            await prisma.supplyNode.update({
-              where: { id: action.nodeId },
-              data: { status: action.status }
-            });
-            console.log(`🚀 [Agent Action] Updated Node ${action.nodeId} status to ${action.status}`);
-          } else {
-            console.warn(`⚠️ [Agent Action] Update Node failed: Node not found in DB (AI hallucinated ID)`);
-          }
+        } catch (execErr) {
+          console.error("⚠️ [Agent Action] Execution error:", execErr);
+          // We don't throw here so the decision is still accepted and loop continues
         }
-      } catch (execErr) {
-        console.error("⚠️ [Agent Action] Execution error:", execErr);
-        // We don't throw here so the decision is still accepted
       }
     }
 
