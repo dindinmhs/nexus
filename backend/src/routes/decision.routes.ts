@@ -8,14 +8,61 @@ decisionRouter.post("/:id/accept", async (req, res) => {
   try {
     const { selectedOption, userId } = req.body;
 
+    let validUserId = userId;
+    const userExists = await prisma.user.findUnique({ where: { id: validUserId } });
+    if (!userExists) {
+      const fallbackUser = await prisma.user.findFirst({ where: { role: "ADMIN" } });
+      if (fallbackUser) validUserId = fallbackUser.id;
+    }
+
     const decision = await prisma.decision.update({
       where: { id: req.params.id },
       data: {
         selectedOption,
         status: "ACCEPTED",
-        decidedById: userId,
+        decidedById: validUserId,
       },
     });
+
+    // Auto-Execution Logic (Agentic Action)
+    const optionsArray = decision.optionsJson as any[];
+    const chosenOption = optionsArray?.find((o: any) => o.id === selectedOption);
+    
+    if (chosenOption && chosenOption.executable_action) {
+      const action = chosenOption.executable_action;
+      try {
+        if (action.type === "REROUTE_SHIPMENT" && action.shipmentId && action.destNodeId) {
+          // Verify shipment exists to prevent Prisma P2025 error
+          const shipmentExists = await prisma.shipment.findUnique({ where: { id: action.shipmentId } });
+          const destNodeExists = await prisma.supplyNode.findUnique({ where: { id: action.destNodeId } });
+          
+          if (shipmentExists && destNodeExists) {
+            await prisma.shipment.update({
+              where: { id: action.shipmentId },
+              data: { destNodeId: action.destNodeId, status: "ON_TRACK" }
+            });
+            console.log(`🚀 [Agent Action] Rerouted Shipment ${action.shipmentId} to Node ${action.destNodeId}`);
+          } else {
+            console.warn(`⚠️ [Agent Action] Reroute failed: Shipment or DestNode not found in DB (AI hallucinated ID)`);
+          }
+        } else if (action.type === "UPDATE_NODE_STATUS" && action.nodeId && action.status) {
+          const nodeExists = await prisma.supplyNode.findUnique({ where: { id: action.nodeId } });
+          
+          if (nodeExists) {
+            await prisma.supplyNode.update({
+              where: { id: action.nodeId },
+              data: { status: action.status }
+            });
+            console.log(`🚀 [Agent Action] Updated Node ${action.nodeId} status to ${action.status}`);
+          } else {
+            console.warn(`⚠️ [Agent Action] Update Node failed: Node not found in DB (AI hallucinated ID)`);
+          }
+        }
+      } catch (execErr) {
+        console.error("⚠️ [Agent Action] Execution error:", execErr);
+        // We don't throw here so the decision is still accepted
+      }
+    }
 
     // Update related incident status
     await prisma.incident.update({
@@ -52,12 +99,19 @@ decisionRouter.post("/:id/reject", async (req, res) => {
   try {
     const { reason, userId } = req.body;
 
+    let validUserId = userId;
+    const userExists = await prisma.user.findUnique({ where: { id: validUserId } });
+    if (!userExists) {
+      const fallbackUser = await prisma.user.findFirst({ where: { role: "ADMIN" } });
+      if (fallbackUser) validUserId = fallbackUser.id;
+    }
+
     const decision = await prisma.decision.update({
       where: { id: req.params.id },
       data: {
         reason,
         status: "REJECTED",
-        decidedById: userId,
+        decidedById: validUserId,
       },
     });
 

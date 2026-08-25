@@ -92,6 +92,12 @@ export const api = {
   },
   getInventorySummary: () =>
     request<Array<{ nodeId: string; nodeName: string; capacity: number; currentLoad: number; utilizationPct: number; totalItems: number; criticalCount: number; normalCount: number; overstockCount: number }>>("/inventory/summary"),
+  createInventory: (data: Record<string, unknown>) =>
+    request<import("~/types").Inventory>("/inventory", { method: "POST", body: JSON.stringify(data) }),
+  updateInventory: (id: string, data: Record<string, unknown>) =>
+    request<import("~/types").Inventory>(`/inventory/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  deleteInventory: (id: string) =>
+    request<{ success: boolean }>(`/inventory/${id}`, { method: "DELETE" }),
 
   // Decisions
   getDecisions: () => request<import("~/types").Decision[]>("/decisions"),

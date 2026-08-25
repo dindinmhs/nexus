@@ -33,11 +33,14 @@ export interface Shipment {
   originNode: SupplyNode;
   destNodeId: string;
   destNode: SupplyNode;
+  originHub?: SupplyNode;
+  destHub?: SupplyNode;
   carrierId: string;
   carrier: Carrier;
   currentLat?: number;
   currentLng?: number;
   status: "ON_TRACK" | "AT_RISK" | "DELAYED" | "DISRUPTED" | "DELIVERED";
+  transportType?: "TRUCK" | "SHIP" | "FLIGHT" | "TRAIN";
   cargoValue: string;
   commodity: string;
   weightKg?: number;
@@ -109,6 +112,15 @@ export interface DecisionOption {
   risk_level: "LOW" | "MEDIUM" | "HIGH";
   downstream_impact: string;
   confidence: number;
+  executable_action?: ExecutableAction;
+}
+
+export interface ExecutableAction {
+  type: "REROUTE_SHIPMENT" | "UPDATE_NODE_STATUS" | "NONE";
+  shipmentId?: string;
+  destNodeId?: string;
+  nodeId?: string;
+  status?: string;
 }
 
 export interface Notification {

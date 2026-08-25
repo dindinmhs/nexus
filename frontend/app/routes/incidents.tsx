@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  AlertTriangle, Search, Plus, Eye,
+  AlertTriangle, Search, Plus, Eye, BrainCircuit,
   Clock, CheckCircle, XCircle, Send, X,
 } from "lucide-react";
 import { Header } from "~/components/layout/Header";
@@ -35,11 +35,6 @@ export default function IncidentsPage() {
   const [filterStatus, setFilterStatus] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
-  const [showQuickReport, setShowQuickReport] = useState(false);
-  const [reportType, setReportType] = useState("SIGNIFICANT_DELAY");
-  const [reportDescription, setReportDescription] = useState("");
-  const [reportLoading, setReportLoading] = useState(false);
-  const [reportSuccess, setReportSuccess] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem("nexus_token");
@@ -55,27 +50,6 @@ export default function IncidentsPage() {
       setIncidents(data);
     } catch {}
     setLoading(false);
-  }
-
-  async function handleQuickReport(e: React.FormEvent) {
-    e.preventDefault();
-    if (!user) return;
-    setReportLoading(true);
-    try {
-      await api.createIncident({
-        type: reportType,
-        description: reportDescription,
-        reportedById: user.id,
-      });
-      setReportSuccess(true);
-      setReportDescription("");
-      setTimeout(() => {
-        setShowQuickReport(false);
-        setReportSuccess(false);
-        loadIncidents();
-      }, 1500);
-    } catch {}
-    setReportLoading(false);
   }
 
   const filtered = incidents.filter((inc) => {
@@ -162,120 +136,11 @@ export default function IncidentsPage() {
               </select>
             )}
           </div>
-
-          {/* Action button: CARRIER sees quick report, others see AI Copilot */}
-          {isCarrier ? (
-            <div className="text-xs px-3 py-2 rounded-lg" style={{ background: "rgba(178,58,47,0.08)", color: "var(--manifest-red)", border: "1px dashed rgba(178,58,47,0.3)" }}>
-              Gunakan tombol FAB untuk laporan cepat armada.
-            </div>
-          ) : (
-            <button onClick={() => navigate("/copilot")} className="btn btn-primary">
-              <Plus size={16} /> Report via AI Copilot
-            </button>
-          )}
+          {/* Action button: Everyone reports via Copilot */}
+          <button onClick={() => navigate("/map?mode=copilot")} className="btn flex items-center gap-2 px-5 py-2.5 font-bold shadow-md transition-transform hover:scale-105" style={{ background: "var(--port-blue)", color: "white", borderRadius: "999px" }}>
+            <BrainCircuit size={16} /> Lapor via AI Copilot di Peta
+          </button>
         </div>
-
-        {/* Carrier Quick Report Modal */}
-        <AnimatePresence>
-          {showQuickReport && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 flex items-center justify-center p-4"
-              style={{ background: "rgba(30,36,34,0.45)" }}
-            >
-              <motion.div
-                initial={{ scale: 0.95, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.95, opacity: 0 }}
-                className="w-full max-w-md rounded-2xl shadow-2xl"
-                style={{ background: "var(--paper)", border: "1px solid var(--kraft-line)" }}
-              >
-                {reportSuccess ? (
-                  <div className="p-10 flex flex-col items-center gap-3">
-                    <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: "rgba(63,122,82,0.12)" }}>
-                      <CheckCircle size={32} style={{ color: "var(--yard-green)" }} />
-                    </div>
-                    <p className="font-semibold text-lg" style={{ color: "var(--ink)" }}>Laporan Terkirim!</p>
-                    <p className="text-sm text-center" style={{ color: "#6B7169" }}>Laporan Anda akan ditindaklanjuti oleh tim ops.</p>
-                  </div>
-                ) : (
-                  <form onSubmit={handleQuickReport} className="p-6">
-                    <div className="flex items-center gap-3 mb-5">
-                      <div className="p-3 rounded-xl" style={{ background: "rgba(178,58,47,0.10)" }}>
-                        <AlertTriangle size={24} style={{ color: "var(--manifest-red)" }} />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-lg" style={{ color: "var(--ink)" }}>Lapor Kendala Pengiriman</h3>
-                        <p className="text-xs" style={{ color: "#6B7169" }}>Laporan diteruskan ke AI Copilot untuk penanganan.</p>
-                      </div>
-                      <button type="button" onClick={() => setShowQuickReport(false)}
-                        className="ml-auto p-1.5 rounded-lg transition-colors"
-                        style={{ color: "#6B7169" }}>
-                        <X size={18} />
-                      </button>
-                    </div>
-
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-xs font-semibold mb-2 uppercase tracking-wider" style={{ color: "#6B7169" }}>Jenis Kendala</label>
-                        <div className="grid grid-cols-2 gap-2">
-                          {[
-                            { value: "VEHICLE_ACCIDENT", label: "Kecelakaan", emoji: "💥" },
-                            { value: "SIGNIFICANT_DELAY", label: "Macet/Terlambat", emoji: "⏳" },
-                            { value: "CARGO_DAMAGE", label: "Kerusakan Segel", emoji: "📦" },
-                            { value: "THEFT", label: "Pencurian/Force", emoji: "🚨" },
-                          ].map((t) => (
-                            <button
-                              key={t.value}
-                              type="button"
-                              onClick={() => setReportType(t.value)}
-                              className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all border text-left"
-                              style={reportType === t.value
-                                ? { background: "rgba(226,98,43,0.12)", borderColor: "var(--route-orange)", color: "var(--ink)" }
-                                : { background: "white", borderColor: "var(--kraft-line)", color: "#6B7169" }
-                              }
-                            >
-                              <span>{t.emoji}</span> {t.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold mb-2 uppercase tracking-wider" style={{ color: "#6B7169" }}>Deskripsi Singkat</label>
-                        <textarea
-                          className="w-full rounded-xl px-3 py-2.5 text-sm resize-none"
-                          style={{ background: "white", border: "1px solid var(--kraft-line)", color: "var(--ink)", minHeight: 80 }}
-                          placeholder="Jelaskan situasi secara singkat..."
-                          value={reportDescription}
-                          onChange={(e) => setReportDescription(e.target.value)}
-                          required
-                        />
-                      </div>
-
-                      <button
-                        type="submit"
-                        disabled={reportLoading || !reportDescription.trim()}
-                        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all disabled:opacity-50"
-                        style={{ background: "var(--manifest-red)", color: "white" }}
-                      >
-                        {reportLoading ? (
-                          <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                          </svg>
-                        ) : <Send size={16} />}
-                        Kirim Laporan
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {/* Incident List */}
         <div className="space-y-3">
@@ -384,10 +249,10 @@ export default function IncidentsPage() {
                           </p>
                           <p className="text-sm leading-relaxed">{inc.severityReason}</p>
                           <button
-                            onClick={(e) => { e.stopPropagation(); navigate("/copilot"); }}
+                            onClick={(e) => { e.stopPropagation(); navigate("/map?mode=copilot"); }}
                             className="btn btn-primary btn-sm mt-3"
                           >
-                            <Eye size={14} /> Analisis Lebih Lanjut
+                            <Eye size={14} /> Analisis Lebih Lanjut di Peta
                           </button>
                         </motion.div>
                       )}
@@ -400,17 +265,7 @@ export default function IncidentsPage() {
         </div>
       </div>
 
-      {isCarrier && (
-        <button
-          onClick={() => setShowQuickReport(true)}
-          className="fixed right-8 bottom-8 z-40 h-14 px-5 rounded-full flex items-center gap-2 text-sm font-bold shadow-lg"
-          id="carrier-quick-report-btn"
-          style={{ background: "var(--manifest-red)", color: "white" }}
-        >
-          <AlertTriangle size={16} />
-          🚨 Lapor Kendala Armada
-        </button>
-      )}
+
     </div>
   );
 }

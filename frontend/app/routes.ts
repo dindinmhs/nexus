@@ -6,10 +6,8 @@ export default [
   layout("components/layout/AppLayout.tsx", [
     route("dashboard", "routes/dashboard.tsx"),
     route("map", "routes/map.tsx"),
-    route("copilot", "routes/copilot.tsx"),
+
     route("inventory", "routes/inventory.tsx"),
     route("incidents", "routes/incidents.tsx"),
-    route("analytics", "routes/analytics.tsx"),
-    route("simulator", "routes/simulator.tsx"),
   ]),
 ] satisfies RouteConfig;

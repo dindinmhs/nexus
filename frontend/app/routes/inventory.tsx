@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Package, AlertTriangle, ArrowRightLeft, Trash2, Search,
-  Filter, ChevronDown, BarChart3, Warehouse, BrainCircuit, Sparkles, X,
+  Filter, ChevronDown, BarChart3, Warehouse, BrainCircuit, Sparkles, X, Plus, Edit2, Loader2
 } from "lucide-react";
 import { Header } from "~/components/layout/Header";
 import { api } from "~/lib/api";
@@ -22,25 +22,91 @@ export default function InventoryPage() {
     normalCount: number; overstockCount: number;
   }>>([]);
   const [loading, setLoading] = useState(true);
+  const [nodes, setNodes] = useState<any[]>([]);
   const [filterStatus, setFilterStatus] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [view, setView] = useState<"table" | "warehouse">("warehouse");
+  const [view, setView] = useState<"table" | "warehouse">("table");
   const [adviceLoading, setAdviceLoading] = useState(false);
   const [adviceList, setAdviceList] = useState<any[] | null>(null);
+
+  // CRUD States
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<Inventory | null>(null);
+  const [formData, setFormData] = useState({
+    sku: "",
+    productName: "",
+    nodeId: "",
+    currentStock: 0,
+    safetyStock: 0,
+  });
+  const [saving, setSaving] = useState(false);
+
+  const loadData = () => {
+    setLoading(true);
+    Promise.all([
+      api.getInventory().catch(() => []),
+      api.getInventorySummary().catch(() => []),
+      api.getNodes().catch(() => [])
+    ]).then(([inv, sum, nds]) => {
+      setInventory(inv);
+      setSummary(sum);
+      setNodes(nds.filter((n: any) => n.type === "DISTRIBUTION_CENTER" || n.type === "MANUFACTURER"));
+      setLoading(false);
+    });
+  };
 
   useEffect(() => {
     const token = localStorage.getItem("nexus_token");
     if (!token) { navigate("/login"); return; }
-
-    Promise.all([
-      api.getInventory().catch(() => []),
-      api.getInventorySummary().catch(() => []),
-    ]).then(([inv, sum]) => {
-      setInventory(inv);
-      setSummary(sum);
-      setLoading(false);
-    });
+    loadData();
   }, [navigate]);
+
+  const handleOpenModal = (item?: Inventory) => {
+    if (item) {
+      setEditingItem(item);
+      setFormData({
+        sku: item.sku,
+        productName: item.productName,
+        nodeId: item.nodeId,
+        currentStock: item.currentStock,
+        safetyStock: item.safetyStock,
+      });
+    } else {
+      setEditingItem(null);
+      setFormData({ sku: "", productName: "", nodeId: nodes[0]?.id || "", currentStock: 0, safetyStock: 0 });
+    }
+    setIsModalOpen(true);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      if (editingItem) {
+        await api.updateInventory(editingItem.id, formData);
+      } else {
+        await api.createInventory(formData);
+      }
+      setIsModalOpen(false);
+      loadData();
+    } catch (err) {
+      console.error("Save error", err);
+      alert("Failed to save inventory.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this SKU?")) return;
+    try {
+      await api.deleteInventory(id);
+      loadData();
+    } catch (err) {
+      console.error("Delete error", err);
+      alert("Failed to delete inventory.");
+    }
+  };
 
   const filtered = inventory.filter((item) => {
     if (filterStatus && item.status !== filterStatus) return false;
@@ -110,33 +176,15 @@ export default function InventoryPage() {
               className={`btn btn-sm ${view === "table" ? "btn-primary" : "btn-secondary"}`}>
               <BarChart3 size={14} /> Table View
             </button>
-            <button
-              onClick={async () => {
-                setAdviceLoading(true);
-                try {
-                  const res = await api.inventoryAdvice();
-                  setAdviceList(res.recommendations || []);
-                } catch {
-                  setAdviceList([]);
-                } finally {
-                  setAdviceLoading(false);
-                }
-              }}
-              disabled={adviceLoading}
-              className="btn btn-sm"
-              style={{ background: roleStamp.tint, color: "white" }}
-            >
-              {adviceLoading ? (
-                <svg className="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                </svg>
-              ) : <Sparkles size={14} />}
-              AI Rebalancing Advisor
-            </button>
           </div>
 
           <div className="flex gap-3">
+            <button onClick={() => navigate("/map?mode=copilot")} className="btn flex items-center gap-2 px-5 font-bold shadow-md transition-transform hover:scale-105" style={{ background: "var(--port-blue)", color: "white", borderRadius: "999px" }}>
+              <BrainCircuit size={16} /> Buka AI Copilot di Peta
+            </button>
+            <button onClick={() => handleOpenModal()} className="btn btn-primary text-sm flex items-center gap-2">
+              <Plus size={16} /> Tambah SKU Baru
+            </button>
             <div className="relative">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2"
                 style={{ color: "var(--color-text-muted)" }} />
@@ -158,57 +206,6 @@ export default function InventoryPage() {
             </select>
           </div>
         </div>
-
-        {/* AI Inventory Rebalancing Recommendations */}
-        <AnimatePresence>
-          {adviceList && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="card p-6 mb-8 border-indigo-500/30"
-              style={{ background: "var(--paper)", border: "1px solid var(--kraft-line)", borderLeft: `3px solid ${roleStamp.tint}` }}
-            >
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-lg" style={{ background: roleStamp.tintSoft, color: roleStamp.tint }}>
-                    <Sparkles size={18} />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-sm" style={{ color: "var(--color-text-primary)" }}>
-                      AI Rebalancing & Stock Transfer Advice
-                    </h3>
-                    <p className="text-xs" style={{ color: "var(--color-text-secondary)" }}>
-                      Rekomendasi pemindahan stok surplus antar-fasilitas untuk mencegah stockout
-                    </p>
-                  </div>
-                </div>
-                <button onClick={() => setAdviceList(null)} className="p-1 rounded hover:bg-gray-200">
-                  <X size={16} />
-                </button>
-              </div>
-
-              {adviceList.length === 0 ? (
-                <p className="text-sm text-slate-500 italic">Semua stok gudang dalam batas aman. Belum ada kebutuhan rebalance mendesak.</p>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {adviceList.map((rec: any, idx: number) => (
-                    <div key={idx} className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="font-mono text-xs font-bold" style={{ color: roleStamp.tint }}>{rec.sku || rec.productName}</span>
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
-                          {rec.urgency || "HIGH PRIORITY"}
-                        </span>
-                      </div>
-                      <p className="text-xs font-semibold text-slate-800 mb-1">{rec.recommendation || rec.action}</p>
-                      <p className="text-xs text-slate-500">{rec.rationale || rec.reason}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {/* Warehouse View */}
         {view === "warehouse" && (
@@ -311,12 +308,13 @@ export default function InventoryPage() {
                   <th>Safety Stock</th>
                   <th>Status</th>
                   <th>Level</th>
+                  <th className="text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="text-center py-12">
+                    <td colSpan={8} className="text-center py-12">
                       <Package size={32} className="mx-auto mb-2 opacity-20" />
                       <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>Tidak ada item ditemukan</p>
                     </td>
@@ -358,6 +356,14 @@ export default function InventoryPage() {
                             <span className="text-xs font-mono">{stockPct}%</span>
                           </div>
                         </td>
+                        <td className="text-right">
+                          <button onClick={() => handleOpenModal(item)} className="p-1.5 text-gray-500 hover:text-indigo-600 rounded">
+                            <Edit2 size={16} />
+                          </button>
+                          <button onClick={() => handleDelete(item.id)} className="p-1.5 text-gray-500 hover:text-red-600 rounded ml-1">
+                            <Trash2 size={16} />
+                          </button>
+                        </td>
                       </tr>
                     );
                   })
@@ -367,6 +373,91 @@ export default function InventoryPage() {
           </motion.div>
         )}
       </div>
+
+      {/* CRUD Modal */}
+      <AnimatePresence>
+        {isModalOpen && (
+          <div className="modal-backdrop">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="modal-content max-w-md"
+            >
+              <div className="flex justify-between items-center mb-5">
+                <h2 className="text-lg font-bold">{editingItem ? "Edit SKU" : "Tambah SKU Baru"}</h2>
+                <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+              </div>
+              <form onSubmit={handleSave}>
+                <div className="space-y-4 mb-6">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Gudang / Node</label>
+                    <select
+                      className="input w-full"
+                      value={formData.nodeId}
+                      onChange={(e) => setFormData({ ...formData, nodeId: e.target.value })}
+                      required
+                    >
+                      {nodes.map(n => <option key={n.id} value={n.id}>{n.name}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">SKU Code</label>
+                    <input
+                      type="text"
+                      className="input w-full font-mono"
+                      value={formData.sku}
+                      onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
+                      required
+                      placeholder="e.g. PRD-001"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Nama Produk</label>
+                    <input
+                      type="text"
+                      className="input w-full"
+                      value={formData.productName}
+                      onChange={(e) => setFormData({ ...formData, productName: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Stok Saat Ini</label>
+                      <input
+                        type="number"
+                        className="input w-full font-mono"
+                        value={formData.currentStock}
+                        onChange={(e) => setFormData({ ...formData, currentStock: parseInt(e.target.value) || 0 })}
+                        required
+                        min="0"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Safety Stock</label>
+                      <input
+                        type="number"
+                        className="input w-full font-mono"
+                        value={formData.safetyStock}
+                        onChange={(e) => setFormData({ ...formData, safetyStock: parseInt(e.target.value) || 0 })}
+                        required
+                        min="0"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="flex justify-end gap-3">
+                  <button type="button" onClick={() => setIsModalOpen(false)} className="btn btn-secondary">Batal</button>
+                  <button type="submit" disabled={saving} className="btn btn-primary min-w-[100px]">
+                    {saving ? <Loader2 size={16} className="animate-spin mx-auto" /> : "Simpan"}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

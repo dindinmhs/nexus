@@ -5,7 +5,7 @@ import {
   MapPin, X, Package, AlertTriangle, Anchor, Factory, Store, Shield, Plane, TrainFront,
   BrainCircuit, Send, Loader2, CheckCircle2, XCircle, ChevronDown, ChevronUp,
   Volume2, VolumeX, Sparkles, TrendingUp, DollarSign, Clock, Database, ExternalLink,
-  FlaskConical, Play, Zap, Truck, Plus, Pencil, Trash2, Lock, Unlock, Save, GripVertical, Component,
+  FlaskConical, Play, Zap, Truck, Plus, Pencil, Trash2, Lock, Unlock, Save, GripVertical, Component, Wrench,
 } from "lucide-react";
 import { renderToString } from "react-dom/server";
 import { Header } from "~/components/layout/Header";
@@ -380,6 +380,7 @@ export default function MapPage() {
         Polyline: rl.Polyline,
         CircleMarker: rl.CircleMarker,
         useMapEvents: rl.useMapEvents,
+        useMap: rl.useMap,
         L: l.default,
       });
     }).catch(console.error);
@@ -494,6 +495,10 @@ export default function MapPage() {
       });
       setCopilotResult(res);
       
+      // Auto-reload map data (tool calling may have changed DB during analysis)
+      await reloadNodes();
+      await reloadShipments();
+      
       // Auto-play TTS narrative
       if (res.narrativeText) {
         setTimeout(() => {
@@ -529,6 +534,8 @@ export default function MapPage() {
     try {
       await api.acceptDecision(copilotResult.decisionId, option.id, user.id);
       setAccepted(true);
+      await reloadNodes();
+      await reloadShipments();
     } catch (err) { console.error(err); }
     finally { setAccepting(null); }
   }
@@ -717,19 +724,19 @@ export default function MapPage() {
                   <p className="text-[10px] font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--color-text-secondary)" }}>Transport</p>
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
-                      <div className="w-4 h-1 rounded-sm" style={{ background: "#94a3b8" }} />
+                      <svg width="24" height="4"><line x1="0" y1="2" x2="24" y2="2" stroke="#64748b" strokeWidth="3" /></svg>
                       <span className="text-xs">Truk (Jalan Raya)</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-4 h-1 rounded-sm border-b-2 border-dashed border-[#06b6d4]" />
+                      <svg width="24" height="4"><line x1="0" y1="2" x2="24" y2="2" stroke="#64748b" strokeWidth="3" strokeDasharray="8,8" /></svg>
                       <span className="text-xs">Kapal (Laut)</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-4 h-1 rounded-sm border-b-4 border-dotted border-[#8b5cf6]" />
+                      <svg width="24" height="4"><line x1="0" y1="2" x2="24" y2="2" stroke="#64748b" strokeWidth="3" strokeDasharray="1,5" strokeLinecap="round" /></svg>
                       <span className="text-xs">Pesawat (Udara)</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-4 h-1 rounded-sm border-b-2 border-dashed border-[#f97316]" />
+                      <svg width="24" height="4"><line x1="0" y1="2" x2="24" y2="2" stroke="#64748b" strokeWidth="3" strokeDasharray="4,4" /></svg>
                       <span className="text-xs">Kereta (Rel)</span>
                     </div>
                   </div>
@@ -792,8 +799,9 @@ export default function MapPage() {
                      return true;
                    });
 
-                   const hasFocus = activeShipmentId !== null || selectedNode !== null;
+                   const hasFocus = activeShipmentId !== null || selectedShipment !== null || selectedNode !== null;
                    const focusedShipments = filteredShipments.filter(s => {
+                      if (selectedShipment) return s.id === selectedShipment.id;
                       if (activeShipmentId) return s.id === activeShipmentId;
                       if (selectedNode) {
                          if (s.originNodeId === selectedNode.id || s.destNodeId === selectedNode.id) return true;
@@ -834,7 +842,7 @@ export default function MapPage() {
                   if (tType === "TRUCK") {
                      const positions = routeGeometries[s.id] || [[s.originNode.lat, s.originNode.lng], [s.destNode.lat, s.destNode.lng]];
                      return (
-                       <Leaflet.Polyline key={s.id} positions={positions} color={mainColor} weight={weightVal} opacity={opacityVal} dashArray={s.status === "ON_TRACK" ? "" : "5, 10"} eventHandlers={eventHandlers} />
+                       <Leaflet.Polyline key={s.id} positions={positions} color={mainColor} weight={weightVal} opacity={opacityVal} eventHandlers={eventHandlers} />
                      );
                   }
 
@@ -1028,6 +1036,7 @@ export default function MapPage() {
                 </>
               );
             })()}
+                <MapFocusController useMap={Leaflet.useMap} L={Leaflet.L} selectedNode={selectedNode} selectedShipment={selectedShipment} />
               </Leaflet.MapContainer>
             )}
           </div>
@@ -1077,6 +1086,60 @@ export default function MapPage() {
                     </div>
                   </div>
                 )}
+
+                {/* Node Metrics from DB */}
+                <div className="grid grid-cols-4 gap-2 border-t pt-4 border-gray-100">
+                  <div className="text-center p-2">
+                    <p className="text-lg font-bold font-mono">{selectedNode._count?.originShipments || 0}</p>
+                    <p className="text-[9px] text-gray-500 uppercase font-bold">Outbound</p>
+                  </div>
+                  <div className="text-center p-2">
+                    <p className="text-lg font-bold font-mono">{selectedNode._count?.destShipments || 0}</p>
+                    <p className="text-[9px] text-gray-500 uppercase font-bold">Inbound</p>
+                  </div>
+                  <div 
+                    className="text-center cursor-pointer hover:bg-gray-50 rounded-lg p-2 transition-colors border border-transparent hover:border-gray-200"
+                    onClick={() => navigate(`/inventory`)}
+                    title="Buka halaman Inventory"
+                  >
+                    <p className="text-lg font-bold font-mono text-blue-600 hover:underline">{selectedNode._count?.inventory || 0}</p>
+                    <p className="text-[9px] text-gray-500 uppercase font-bold">Inventory</p>
+                  </div>
+                  <div 
+                    className="text-center cursor-pointer hover:bg-gray-50 rounded-lg p-2 transition-colors border border-transparent hover:border-gray-200"
+                    onClick={() => navigate(`/incidents`)}
+                    title="Buka halaman Incidents"
+                  >
+                    <p className="text-lg font-bold font-mono text-red-500 hover:underline">{selectedNode._count?.incidents || 0}</p>
+                    <p className="text-[9px] text-gray-500 uppercase font-bold">Incidents</p>
+                  </div>
+                </div>
+
+                {/* Connected Shipments */}
+                <div className="border-t pt-4 border-gray-100">
+                   <h4 className="text-[10px] font-bold uppercase text-gray-500 mb-2">Connected Shipments</h4>
+                   <div className="max-h-32 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+                     {(() => {
+                        const connShipments = shipments.filter(s => s.originNodeId === selectedNode.id || s.destNodeId === selectedNode.id);
+                        if (connShipments.length === 0) return <p className="text-xs text-gray-400 italic">Tidak ada pengiriman aktif.</p>;
+                        return connShipments.map(s => (
+                          <div key={s.id} onClick={() => { setSelectedNode(null); setSelectedShipment(s); }} className="p-2 border border-gray-100 rounded-lg hover:bg-gray-50 cursor-pointer flex justify-between items-center transition-colors">
+                            <div className="flex-1 min-w-0 pr-2">
+                               <p className="text-xs font-mono font-bold text-gray-800 truncate">{s.code}</p>
+                               <p className="text-[10px] text-gray-500 truncate">
+                                 {s.originNodeId === selectedNode.id ? (
+                                   <span className="text-blue-600 font-medium">To: {s.destNode.name}</span>
+                                 ) : (
+                                   <span className="text-green-600 font-medium">From: {s.originNode.name}</span>
+                                 )}
+                               </p>
+                            </div>
+                            <span className={`badge text-[9px] shrink-0 badge-${s.status.toLowerCase().replace("_", "-")}`}>{s.status.replace("_", " ")}</span>
+                          </div>
+                        ))
+                     })()}
+                   </div>
+                </div>
                 <button onClick={() => { setShowAIPanel(true); setAiMode("copilot"); }} className="btn btn-primary w-full">
                   <BrainCircuit size={16} /> Analyze with AI
                 </button>
@@ -1107,18 +1170,77 @@ export default function MapPage() {
               </div>
               <div className="p-5 space-y-4">
                 <span className={`badge badge-${selectedShipment.status.toLowerCase().replace("_", "-")}`}>{selectedShipment.status.replace("_", " ")}</span>
-                <div className="space-y-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "#dcfce7" }}><Factory size={14} style={{ color: "#16a34a" }} /></div>
-                    <div>
-                      <p className="text-xs" style={{ color: "var(--color-text-secondary)" }}>Origin</p>
+                <div className="space-y-0 relative">
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 relative z-10" style={{ background: "#dcfce7" }}><Factory size={14} style={{ color: "#16a34a" }} /></div>
+                    <div className="pt-1">
+                      <p className="text-[10px] uppercase font-bold tracking-wider" style={{ color: "var(--color-text-secondary)" }}>Origin</p>
                       <p className="text-sm font-medium">{selectedShipment.originNode.name}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "#dbeafe" }}><Package size={14} style={{ color: "#2563eb" }} /></div>
-                    <div>
-                      <p className="text-xs" style={{ color: "var(--color-text-secondary)" }}>Destination</p>
+                  
+                  {selectedShipment.originHub && (
+                    <>
+                      <div className="flex items-center gap-3 py-1.5">
+                        <div className="w-8 flex justify-center shrink-0">
+                          <div className="w-0.5 h-6 border-l-2 border-dashed border-gray-300"></div>
+                        </div>
+                        <div className="flex-1 px-2 py-0.5 flex items-center gap-2">
+                           <Truck size={10} className="text-gray-400" />
+                           <span className="text-[9px] font-mono text-gray-400">First Mile</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-3">
+                        <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 relative z-10 bg-gray-100"><MapPin size={12} className="text-gray-600" /></div>
+                        <div className="pt-1">
+                          <p className="text-[10px] uppercase font-bold tracking-wider" style={{ color: "var(--color-text-secondary)" }}>Transit Hub</p>
+                          <p className="text-sm font-medium">{selectedShipment.originHub.name}</p>
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  <div className="flex items-center gap-3 py-1.5">
+                    <div className="w-8 flex justify-center shrink-0">
+                      <div className="w-0.5 h-8 border-l-2 border-dashed border-gray-300"></div>
+                    </div>
+                    <div className="flex-1 py-1 px-2 rounded bg-gray-50 border border-gray-100 flex items-center gap-2">
+                       {selectedShipment.transportType === "SHIP" ? <Anchor size={12} className="text-gray-400" /> :
+                        selectedShipment.transportType === "FLIGHT" ? <Plane size={12} className="text-gray-400" /> :
+                        selectedShipment.transportType === "TRAIN" ? <TrainFront size={12} className="text-gray-400" /> :
+                        <Truck size={12} className="text-gray-400" />}
+                       <span className="text-[10px] font-mono text-gray-500">
+                         {selectedShipment.originHub ? 'Main Transit: ' : 'Transit: '} Via {selectedShipment.transportType || "TRUCK"}
+                       </span>
+                    </div>
+                  </div>
+
+                  {selectedShipment.destHub && (
+                    <>
+                      <div className="flex items-start gap-3">
+                        <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 relative z-10 bg-gray-100"><MapPin size={12} className="text-gray-600" /></div>
+                        <div className="pt-1">
+                          <p className="text-[10px] uppercase font-bold tracking-wider" style={{ color: "var(--color-text-secondary)" }}>Transit Hub</p>
+                          <p className="text-sm font-medium">{selectedShipment.destHub.name}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 py-1.5">
+                        <div className="w-8 flex justify-center shrink-0">
+                          <div className="w-0.5 h-6 border-l-2 border-dashed border-gray-300"></div>
+                        </div>
+                        <div className="flex-1 px-2 py-0.5 flex items-center gap-2">
+                           <Truck size={10} className="text-gray-400" />
+                           <span className="text-[9px] font-mono text-gray-400">Last Mile</span>
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 relative z-10" style={{ background: "#dbeafe" }}><Package size={14} style={{ color: "#2563eb" }} /></div>
+                    <div className="pt-1">
+                      <p className="text-[10px] uppercase font-bold tracking-wider" style={{ color: "var(--color-text-secondary)" }}>Destination</p>
                       <p className="text-sm font-medium">{selectedShipment.destNode.name}</p>
                     </div>
                   </div>
@@ -1126,13 +1248,47 @@ export default function MapPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div className="p-3 rounded-lg" style={{ background: "var(--color-page-bg)" }}>
                     <p className="text-xs" style={{ color: "var(--color-text-secondary)" }}>Commodity</p>
-                    <p className="text-sm font-medium">{selectedShipment.commodity}</p>
+                    <p className="text-sm font-medium line-clamp-1" title={selectedShipment.commodity}>{selectedShipment.commodity}</p>
+                  </div>
+                  <div className="p-3 rounded-lg" style={{ background: "var(--color-page-bg)" }}>
+                    <p className="text-xs" style={{ color: "var(--color-text-secondary)" }}>Nilai Kargo</p>
+                    <p className="text-sm font-medium font-mono text-green-600">
+                      {selectedShipment.cargoValue ? `Rp ${(Number(selectedShipment.cargoValue) / 1000000).toFixed(0)}jt` : 'N/A'}
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-lg" style={{ background: "var(--color-page-bg)" }}>
+                    <p className="text-xs" style={{ color: "var(--color-text-secondary)" }}>Berat</p>
+                    <p className="text-sm font-medium font-mono">
+                      {selectedShipment.weightKg ? `${selectedShipment.weightKg} kg` : 'N/A'}
+                    </p>
                   </div>
                   <div className="p-3 rounded-lg" style={{ background: "var(--color-page-bg)" }}>
                     <p className="text-xs" style={{ color: "var(--color-text-secondary)" }}>ETA</p>
                     <p className="text-sm font-mono">{new Date(selectedShipment.etaOriginal).toLocaleDateString("id-ID")}</p>
                   </div>
                 </div>
+
+                {selectedShipment.carrier && (
+                  <div className="p-3 rounded-lg border border-gray-100 flex items-center justify-between" style={{ background: "var(--color-page-bg)" }}>
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded bg-gray-200 flex items-center justify-center">
+                        <Truck size={14} className="text-gray-500" />
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold uppercase text-gray-500">Carrier</p>
+                        <p className="text-sm font-semibold">{selectedShipment.carrier.name}</p>
+                      </div>
+                    </div>
+                    {selectedShipment.carrier.onTimeRatePct && (
+                      <div className="text-right">
+                        <p className="text-[10px] text-gray-500">On-Time Rate</p>
+                        <p className={`text-sm font-mono font-bold ${selectedShipment.carrier.onTimeRatePct >= 80 ? 'text-green-600' : 'text-orange-500'}`}>
+                          {selectedShipment.carrier.onTimeRatePct}%
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
                 <button onClick={() => { setShowAIPanel(true); setAiMode("copilot"); }} className="btn btn-primary w-full">
                   <BrainCircuit size={16} /> Analyze with AI
                 </button>
@@ -1177,9 +1333,9 @@ export default function MapPage() {
                 {/* Mode Tabs */}
                 <div className="flex rounded-lg overflow-hidden border" style={{ borderColor: "var(--color-border)" }}>
                   {([
-                    { key: "copilot", label: "🧠 Copilot", icon: BrainCircuit },
-                    { key: "simulator", label: "🧪 Simulator", icon: FlaskConical },
-                  ] as const).map((m) => (
+                    { key: "copilot", label: "🧠 Copilot", icon: BrainCircuit, allowed: true },
+                    { key: "simulator", label: "🧪 Simulator", icon: FlaskConical, allowed: canTriggerAI },
+                  ] as const).filter(m => m.allowed).map((m) => (
                     <button
                       key={m.key}
                       onClick={() => { setAiMode(m.key); setCopilotResult(null); setSimResult(null); }}
@@ -1437,6 +1593,26 @@ export default function MapPage() {
                           </div>
                         </div>
 
+                        {/* Tool Execution Log */}
+                        {copilotResult.options?.[0]?.tool_executions && (copilotResult.options[0] as any).tool_executions.length > 0 && (
+                          <div className="rounded-xl p-4" style={{ background: "white" }}>
+                            <h4 className="font-semibold text-xs mb-3 flex items-center gap-1.5"><Wrench size={14} style={{ color: roleStamp.tint }}/> Aksi yang Dijalankan AI</h4>
+                            <div className="space-y-1.5">
+                              {((copilotResult.options[0] as any).tool_executions as Array<{tool: string; summary: string; success: boolean}>).map((exec, idx) => (
+                                <div key={idx} className={`flex items-start gap-2 p-2 rounded-lg border ${exec.success ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'}`}>
+                                  <span className={`mt-0.5 flex-shrink-0 ${exec.success ? 'text-green-600' : 'text-red-600'}`}>
+                                    {exec.success ? <CheckCircle2 size={12}/> : <XCircle size={12}/>}
+                                  </span>
+                                  <div>
+                                    <p className="text-[10px] font-mono font-bold" style={{ color: roleStamp.tint }}>{exec.tool}</p>
+                                    <p className="text-xs text-gray-700">{exec.summary}</p>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
                         {/* Decision Options */}
                         <div>
                           <h4 className="font-semibold text-xs mb-2 flex items-center gap-1.5"><Shield size={14} style={{ color: roleStamp.tint }} /> Opsi Keputusan</h4>
@@ -1485,12 +1661,17 @@ export default function MapPage() {
                                               <p className="font-bold text-xs">{option.delay_reduction}</p>
                                             </div>
                                           </div>
-                                          {!accepted && (
+                                          {!accepted && canTriggerAI && (
                                             <div className="flex gap-2">
                                               <button onClick={() => handleAccept(option)} disabled={accepting !== null} className="btn btn-sm flex-1" style={{ background: "#22c55e", color: "white" }}>
                                                 {accepting === option.id ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />} Terima
                                               </button>
                                               <button className="btn btn-sm btn-secondary"><XCircle size={12} /></button>
+                                            </div>
+                                          )}
+                                          {!accepted && !canTriggerAI && (
+                                            <div className="text-xs text-amber-700 bg-amber-50 p-2 rounded border border-amber-200 mt-2 text-center font-medium">
+                                                Menunggu persetujuan Ops Manager.
                                             </div>
                                           )}
                                         </div>
@@ -1953,6 +2134,40 @@ export default function MapPage() {
 
               {/* Body */}
               <div className="p-6 overflow-y-auto flex-1 space-y-4">
+                {/* Visual Preview */}
+                <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 mb-2">
+                  <div className="flex items-center justify-between">
+                    <div className="text-center flex-1">
+                      <div className="w-8 h-8 mx-auto rounded-lg flex items-center justify-center mb-1" style={{ background: "#dcfce7" }}>
+                        <Factory size={14} style={{ color: "#16a34a" }} />
+                      </div>
+                      <p className="text-[10px] uppercase font-bold tracking-wider" style={{ color: "var(--color-text-secondary)" }}>Origin</p>
+                      <p className="text-xs font-medium line-clamp-1" title={shipmentFormModal.originNode?.name}>{shipmentFormModal.originNode?.name}</p>
+                    </div>
+                    
+                    <div className="flex-[1.5] flex flex-col items-center justify-center px-2">
+                      <div className="w-full relative">
+                        <div className="w-full border-t-2 border-dashed border-gray-300"></div>
+                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-gray-50 px-2 py-1 rounded-full border border-gray-200">
+                          {shipmentFormData.transportType === "SHIP" ? <Anchor size={14} className="text-gray-500" /> :
+                           shipmentFormData.transportType === "FLIGHT" ? <Plane size={14} className="text-gray-500" /> :
+                           shipmentFormData.transportType === "TRAIN" ? <TrainFront size={14} className="text-gray-500" /> :
+                           <Truck size={14} className="text-gray-500" />}
+                        </div>
+                      </div>
+                      <p className="text-[10px] font-mono text-gray-500 mt-4">Via {shipmentFormData.transportType}</p>
+                    </div>
+
+                    <div className="text-center flex-1">
+                      <div className="w-8 h-8 mx-auto rounded-lg flex items-center justify-center mb-1" style={{ background: "#dbeafe" }}>
+                        <Package size={14} style={{ color: "#2563eb" }} />
+                      </div>
+                      <p className="text-[10px] uppercase font-bold tracking-wider" style={{ color: "var(--color-text-secondary)" }}>Destination</p>
+                      <p className="text-xs font-medium line-clamp-1" title={shipmentFormModal.destNode?.name}>{shipmentFormModal.destNode?.name}</p>
+                    </div>
+                  </div>
+                </div>
+
                 {shipmentFormError && (
                   <div className="p-3 rounded-lg border border-red-200 bg-red-50 text-red-700 text-sm flex gap-2 items-start">
                     <AlertTriangle size={16} className="mt-0.5 shrink-0" />
@@ -2170,5 +2385,38 @@ function MapClickHandler({ useMapEvents, onMapClick }: { useMapEvents: any; onMa
       onMapClick(e.latlng.lat, e.latlng.lng, e.containerPoint);
     },
   });
+  return null;
+}
+
+// Helper component: MapFocusController (uses Leaflet's useMap hook)
+function MapFocusController({ useMap, L, selectedNode, selectedShipment }: { useMap: any, L: any, selectedNode: any, selectedShipment: any }) {
+  const map = useMap();
+  
+  useEffect(() => {
+    if (!map || !L) return;
+
+    if (selectedShipment) {
+      // Create bounds that include origin and destination (and hubs if they exist)
+      const points = [
+        [selectedShipment.originNode.lat, selectedShipment.originNode.lng],
+        [selectedShipment.destNode.lat, selectedShipment.destNode.lng]
+      ];
+      if (selectedShipment.originHub) points.push([selectedShipment.originHub.lat, selectedShipment.originHub.lng]);
+      if (selectedShipment.destHub) points.push([selectedShipment.destHub.lat, selectedShipment.destHub.lng]);
+      if (selectedShipment.currentLat && selectedShipment.currentLng) {
+        points.push([selectedShipment.currentLat, selectedShipment.currentLng]);
+      }
+      
+      const bounds = L.latLngBounds(points);
+      // We add paddingBottomRight to account for the sidebar taking up space on the right
+      map.flyToBounds(bounds, { paddingBottomRight: [420, 0], paddingTopLeft: [50, 50], duration: 1.5 });
+    } else if (selectedNode) {
+      // Shift center slightly left so the node isn't hidden behind the right sidebar
+      // At zoom 6, moving longitude by a few degrees shifts it right on screen
+      const shiftedLng = selectedNode.lng + 1.5; 
+      map.flyTo([selectedNode.lat, shiftedLng], 6, { duration: 1.5 });
+    }
+  }, [map, L, selectedNode, selectedShipment]);
+
   return null;
 }

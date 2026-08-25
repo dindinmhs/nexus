@@ -56,12 +56,6 @@ const allNavItems: NavConfig[] = [
     allowedRoles: ["ADMIN", "OPS_MANAGER", "WAREHOUSE_SUPERVISOR", "CARRIER"],
   },
   {
-    to: "/analytics",
-    icon: BarChart3,
-    label: "Analytics",
-    allowedRoles: ["ADMIN", "OPS_MANAGER"],
-  },
-  {
     to: "/map?mode=simulator",
     icon: FlaskConical,
     label: "What-If Simulator",

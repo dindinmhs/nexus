@@ -91,7 +91,7 @@ export function Header({ title, subtitle }: { title: string; subtitle?: string }
 
   return (
     <header
-      className="flex items-center justify-between px-8 py-4 border-b sticky top-0 z-40"
+      className="flex items-center justify-between px-8 py-4 border-b sticky top-0 z-[9999]"
       style={{ borderColor: "var(--kraft-line)", background: "var(--paper)" }}
     >
       <div>

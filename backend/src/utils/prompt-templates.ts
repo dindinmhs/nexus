@@ -42,7 +42,14 @@ Berikan response dalam format JSON SAJA (tanpa markdown, tanpa backtick):
       "delay_reduction": "<deskripsi pengurangan delay>",
       "risk_level": "LOW|MEDIUM|HIGH",
       "downstream_impact": "<dampak ke downstream>",
-      "confidence": <number 0-100>
+      "confidence": <number 0-100>,
+      "executable_action": {
+        "type": "REROUTE_SHIPMENT|UPDATE_NODE_STATUS|NONE",
+        "shipmentId": "<optional id string>",
+        "destNodeId": "<optional id string untuk tujuan baru>",
+        "nodeId": "<optional id string>",
+        "status": "<OFFLINE|ACTIVE|MAINTENANCE>"
+      }
     },
     { "id": "B", ... },
     { "id": "C", ... }
