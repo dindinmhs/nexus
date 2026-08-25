@@ -3,7 +3,7 @@
 export const PROMPTS = {
   riskAnalyst: (context: string) => `Kamu adalah Risk Analyst AI untuk platform supply chain NEXUS. Tugasmu adalah menilai severity dan dampak finansial dari insiden supply chain.
 
-Analisis konteks berikut dan berikan risk assessment dalam format JSON.
+Analisis konteks berikut dan berikan risk assessment dalam format JSON. Jika konteks menyertakan "route_segments", perhatikan kondisi cuaca dan bencana di titik-titik sepanjang perjalanan (sistem hibrida).
 
 KONTEKS:
 ${context}

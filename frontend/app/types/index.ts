@@ -16,7 +16,7 @@ export interface User {
 export interface SupplyNode {
   id: string;
   name: string;
-  type: "SUPPLIER" | "MANUFACTURER" | "DISTRIBUTION_CENTER" | "PORT" | "CUSTOMER";
+  type: "SUPPLIER" | "MANUFACTURER" | "DISTRIBUTION_CENTER" | "PORT" | "AIRPORT" | "STATION" | "CUSTOMER";
   lat: number;
   lng: number;
   address?: string;

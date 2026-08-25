@@ -87,6 +87,31 @@ async function main() {
         status: "ACTIVE",
       },
     }),
+    // Manufacturers (2)
+    prisma.supplyNode.create({
+      data: {
+        name: "Pabrik Perakitan Cikarang",
+        type: "MANUFACTURER",
+        lat: -6.2913,
+        lng: 107.1518,
+        address: "Kawasan Industri Delta Silicon, Cikarang",
+        capacity: 25000,
+        currentLoad: 18000,
+        status: "ACTIVE",
+      },
+    }),
+    prisma.supplyNode.create({
+      data: {
+        name: "Pabrik Sepatu Sidoarjo",
+        type: "MANUFACTURER",
+        lat: -7.4208,
+        lng: 112.7214,
+        address: "Kawasan Industri Sidoarjo, Jawa Timur",
+        capacity: 12000,
+        currentLoad: 9000,
+        status: "ACTIVE",
+      },
+    }),
     // Distribution Centers / Gudang (8)
     prisma.supplyNode.create({
       data: {
@@ -257,16 +282,43 @@ async function main() {
         currentLoad: 4000,
         status: "ACTIVE",
       }
-    })
+    }),
+    // Customers (2)
+    prisma.supplyNode.create({
+      data: {
+        name: "Toko Elektronik Pusat Jakarta",
+        type: "CUSTOMER",
+        lat: -6.1914,
+        lng: 106.8228,
+        address: "Thamrin, Jakarta Pusat",
+        capacity: 2000,
+        currentLoad: 1800,
+        status: "ACTIVE",
+      },
+    }),
+    prisma.supplyNode.create({
+      data: {
+        name: "Distributor Sepatu Bali",
+        type: "CUSTOMER",
+        lat: -8.6750,
+        lng: 115.2250,
+        address: "Denpasar Selatan, Bali",
+        capacity: 1500,
+        currentLoad: 1200,
+        status: "ACTIVE",
+      },
+    }),
   ]);
   console.log(`✅ Seeded ${nodes.length} supply nodes`);
 
   const [
     supplierMedan, supplierKarawang, supplierSemarang, supplierSurabaya, supplierMakassar,
+    manufakturCikarang, manufakturSidoarjo,
     gudangJakarta, gudangCikarang, gudangBandung, gudangSurabaya, gudangBali,
     gudangMakassar, gudangBalikpapan, gudangPalembang,
-    portPriok, portBelawan,
-    airportCGK, airportDPS, airportKNO
+    portPriok, portBelawan, portMakassar,
+    airportCGK, airportDPS, airportKNO,
+    customerJakarta, customerBali
   ] = nodes;
 
   // ============== 2. SUPPLIERS ==============

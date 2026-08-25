@@ -10,6 +10,7 @@ export interface OrchestratorInput {
   nodeId?: string;
   description: string;
   userId: string;
+  onProgress?: (agent: string, message: string, data?: any) => void;
 }
 
 export interface OrchestratorResult {
@@ -22,11 +23,16 @@ export interface OrchestratorResult {
 }
 
 export async function runOrchestrator(input: OrchestratorInput): Promise<OrchestratorResult> {
-  console.log("🎯 [Orchestrator] Starting multi-agent workflow...");
+  const logProgress = (agent: string, msg: string, data?: any) => {
+    console.log(`${agent} ${msg}`);
+    if (input.onProgress) input.onProgress(agent, msg, data);
+  };
+
+  logProgress("🎯 [Orchestrator]", "Starting multi-agent workflow...");
   const startTime = Date.now();
 
   // ============== AGENT 1: Context Retriever ==============
-  console.log("🔍 [Agent 1] Context Retriever...");
+  logProgress("🔍 [Agent 1]", "Membangun Konteks Penugasan (Context Retriever)...");
   const context = await retrieveContext(input);
 
   // ============== Create Incident ==============
@@ -42,7 +48,7 @@ export async function runOrchestrator(input: OrchestratorInput): Promise<Orchest
   });
 
   // ============== AGENT 2: Risk Analyst ==============
-  console.log("⚠️ [Agent 2] Risk Analyst...");
+  logProgress("⚠️ [Agent 2]", "Menganalisis Risiko dan Dampak Finansial (Risk Analyst)...", { incidentId: incident.id });
   const contextStr = JSON.stringify(context, null, 2);
   const riskResponse = await callLLM(
     [
@@ -55,8 +61,8 @@ export async function runOrchestrator(input: OrchestratorInput): Promise<Orchest
   let riskAssessment: Record<string, unknown>;
   try {
     riskAssessment = JSON.parse(riskResponse.content);
-  } catch {
-    riskAssessment = { severity: "MEDIUM", estimated_delay_days: 2, financial_exposure: 50000000, confidence: 60, reasoning: riskResponse.content };
+  } catch (err) {
+    throw new Error(`Agent 2 (Risk Analyst) returned invalid JSON: ${riskResponse.content}`);
   }
 
   // Update incident severity
@@ -70,7 +76,7 @@ export async function runOrchestrator(input: OrchestratorInput): Promise<Orchest
   });
 
   // ============== AGENT 3: Decision Maker ==============
-  console.log("💡 [Agent 3] Decision Maker...");
+  logProgress("💡 [Agent 3]", "Menyusun Rekomendasi Keputusan (Decision Maker)...", riskAssessment);
   const decisionResponse = await callLLM(
     [
       { role: "system", content: "You are a supply chain decision maker. Always respond in valid JSON." },
@@ -82,14 +88,8 @@ export async function runOrchestrator(input: OrchestratorInput): Promise<Orchest
   let decisionData: { options: Array<Record<string, unknown>> };
   try {
     decisionData = JSON.parse(decisionResponse.content);
-  } catch {
-    decisionData = {
-      options: [
-        { id: "A", title: "Opsi Utama", description: "Tindakan segera", additional_cost: 15000000, delay_reduction: "Signifikan", risk_level: "LOW", downstream_impact: "Minimal", confidence: 80 },
-        { id: "B", title: "Opsi Alternatif", description: "Tunggu kondisi", additional_cost: 0, delay_reduction: "Tidak ada", risk_level: "MEDIUM", downstream_impact: "Moderate", confidence: 60 },
-        { id: "C", title: "Opsi Konservatif", description: "Mitigasi parsial", additional_cost: 25000000, delay_reduction: "Parsial", risk_level: "MEDIUM", downstream_impact: "Rendah", confidence: 70 },
-      ],
-    };
+  } catch (err) {
+    throw new Error(`Agent 3 (Decision Maker) returned invalid JSON: ${decisionResponse.content}`);
   }
 
   // Save decision
@@ -102,7 +102,7 @@ export async function runOrchestrator(input: OrchestratorInput): Promise<Orchest
   });
 
   // ============== AGENT 4: Voice Narrator ==============
-  console.log("🔊 [Agent 4] Voice Narrator...");
+  logProgress("🔊 [Agent 4]", "Membuat Narasi Eksekutif (Voice Narrator)...", decisionData.options);
   const bestOption = decisionData.options[0] || {};
   const narrativeResponse = await callLLM(
     [
@@ -124,7 +124,7 @@ export async function runOrchestrator(input: OrchestratorInput): Promise<Orchest
   });
 
   const elapsed = Date.now() - startTime;
-  console.log(`✅ [Orchestrator] Complete in ${elapsed}ms`);
+  logProgress("✅ [Orchestrator]", `Selesai dalam ${elapsed}ms`, { elapsed });
 
   return {
     context,
@@ -139,6 +139,11 @@ export async function runOrchestrator(input: OrchestratorInput): Promise<Orchest
 // Agent 1: Context Retriever
 async function retrieveContext(input: OrchestratorInput): Promise<Record<string, unknown>> {
   const context: Record<string, unknown> = {};
+  
+  const logContext = (msg: string) => {
+    console.log(`🔍 [Agent 1] ${msg}`);
+    if (input.onProgress) input.onProgress("🔍 [Agent 1]", msg);
+  };
   
   let targetLat = -2.5; // Default center ID
   let targetLng = 118;
@@ -185,45 +190,97 @@ async function retrieveContext(input: OrchestratorInput): Promise<Record<string,
 
   // Fetch Real Weather Data via Open-Meteo
   console.log(`☁️ Fetching real weather for coords: ${targetLat}, ${targetLng}`);
+  logContext(`Mengambil data cuaca real-time (${targetLat}, ${targetLng})...`);
   context.weather = await fetchRealWeather(targetLat, targetLng);
 
   // Fetch Real Earthquake Data via USGS
-  console.log(`🌋 Fetching seismic activity for coords: ${targetLat}, ${targetLng}`);
+  logContext(`Memeriksa aktivitas seismik di sekitar lokasi...`);
   context.seismic_activity = await fetchRecentEarthquakes(targetLat, targetLng);
 
   // Fetch Public Holiday Constraints
-  console.log(`📅 Fetching public holiday logistics constraints...`);
+  logContext("Mengumpulkan Data Kalender Logistik Nasional...");
   context.logistics_calendar = await fetchPublicHolidayContext();
 
   // Fetch Live Forex
-  console.log(`💱 Fetching live currency exchange...`);
+  logContext("Memperbarui data kurs mata uang asing...");
   context.global_economy = await fetchLiveForex();
 
   // Fetch Space Weather
-  console.log(`🛰️ Fetching space weather & satellite health...`);
+  logContext("Memeriksa cuaca ruang angkasa & kesehatan satelit...");
   context.space_weather = await fetchSpaceWeather();
 
-  // Fetch Air Quality (Smog/Visibility)
-  console.log(`🌫️ Fetching air quality & visibility...`);
-  context.air_quality = await fetchAirQuality(targetLat, targetLng);
+  // Air quality is now segmented along the route
 
   // Fetch Marine Waves (Ocean conditions)
-  console.log(`🌊 Fetching marine wave conditions...`);
+  logContext(`Menarik Kondisi Gelombang Laut untuk Tujuan (${targetLat}, ${targetLng})...`);
   context.marine_weather = await fetchMarineWeather(targetLat, targetLng);
 
   // Fetch Real Road Routing (OSRM)
   if (input.shipmentId && (context.shipment as any)?.originNode && (context.shipment as any)?.destNode) {
-    console.log(`🗺️ Fetching road routing data via OSRM...`);
+    logContext("Menghitung Rute Pengiriman Aktual (Live Routing)...");
     const s = context.shipment as any;
     context.road_routing = await fetchRoadRouting(s.originNode.lat, s.originNode.lng, s.destNode.lat, s.destNode.lng);
+    
+    // --- HYBRID SYSTEM: ROUTE SEGMENTATION ---
+    logContext("Memecah Jalur Menjadi Segmen Cuaca Lokal (Hybrid System)...");
+    const tType = s.transportType || "TRUCK";
+    let routeCoords: [number, number][] = [];
+    
+    if (tType === "TRUCK") {
+      try {
+        const osrmUrl = `http://router.project-osrm.org/route/v1/driving/${s.originNode.lng},${s.originNode.lat};${s.destNode.lng},${s.destNode.lat}?overview=simplified&geometries=geojson`;
+        const res = await fetch(osrmUrl);
+        const data = await res.json() as any;
+        if (data.routes && data.routes[0]) {
+          routeCoords = data.routes[0].geometry.coordinates.map((c: any) => [c[1], c[0]]);
+        }
+      } catch (err) {
+        console.error("OSRM segment fetch error", err);
+      }
+    } else {
+      routeCoords = [[s.originNode.lat, s.originNode.lng], [s.destNode.lat, s.destNode.lng]];
+    }
+
+    if (routeCoords.length >= 2) {
+      const numSegments = 3;
+      const waypoints = [];
+      for (let i = 1; i <= numSegments; i++) {
+        const fraction = i / (numSegments + 1);
+        const index = Math.floor(fraction * (routeCoords.length - 1));
+        waypoints.push(routeCoords[index]);
+      }
+      
+      const segmentsData = [];
+      for (let i = 0; i < waypoints.length; i++) {
+        const [wLat, wLng] = waypoints[i];
+        let segData: any = {
+          segment_index: i + 1,
+          lat: Math.round(wLat * 10000) / 10000,
+          lng: Math.round(wLng * 10000) / 10000,
+        };
+
+        if (tType === "SHIP") {
+          segData.marine_weather = await fetchMarineWeather(wLat, wLng);
+        } else {
+          segData.weather = await fetchRealWeather(wLat, wLng);
+          segData.seismic_activity = await fetchRecentEarthquakes(wLat, wLng);
+        }
+        // Air quality affects all transport types (visibility)
+        segData.air_quality = await fetchAirQuality(wLat, wLng);
+
+        segmentsData.push(segData);
+      }
+      context.route_segments = segmentsData;
+      logContext(`Berhasil mengumpulkan data bahaya untuk ${segmentsData.length} segmen jalur.`);
+    }
   }
 
   // Fetch Regional Crisis / Disasters (UN OCHA ReliefWeb) -> BMKG
-  console.log(`📰 Fetching regional disaster & crisis reports...`);
+  logContext("Menarik Laporan Bencana Regional & Kabar Darurat (BNPB)...");
   context.regional_crisis = await fetchRegionalCrisisNews();
 
   // Fetch National News (Antara via RSS2JSON)
-  console.log(`🗞️ Fetching national news headlines...`);
+  logContext("Menganalisis Berita Nasional (Berita Utama)...");
   context.national_news = await fetchNationalNews();
 
   // Inject Exact Current Time for strict temporal reasoning
@@ -749,8 +806,8 @@ export async function runSeverityScorer(
 
   try {
     return JSON.parse(response.content);
-  } catch {
-    return { severity: "MEDIUM", reasoning: response.content, recommended_action: "Review manual diperlukan" };
+  } catch (err) {
+    throw new Error(`Agent (Severity Scorer) returned invalid JSON: ${response.content}`);
   }
 }
 
@@ -806,13 +863,7 @@ export async function runCascadeSimulator(
 
   try {
     return JSON.parse(response.content);
-  } catch {
-    return {
-      affected_shipments: 0,
-      affected_downstream_nodes: [],
-      total_financial_exposure: 0,
-      estimated_recovery_days: 0,
-      mitigation_plan: [response.content],
-    };
+  } catch (err) {
+    throw new Error(`Agent 7 (Cascade Simulator) returned invalid JSON: ${response.content}`);
   }
 }

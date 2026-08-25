@@ -37,7 +37,7 @@ const allNavItems: NavConfig[] = [
     allowedRoles: ["ADMIN", "OPS_MANAGER", "WAREHOUSE_SUPERVISOR", "CARRIER"],
   },
   {
-    to: "/copilot",
+    to: "/map?mode=copilot",
     icon: BrainCircuit,
     label: "AI Copilot",
     badge: "Multi-Agent",
@@ -62,7 +62,7 @@ const allNavItems: NavConfig[] = [
     allowedRoles: ["ADMIN", "OPS_MANAGER"],
   },
   {
-    to: "/simulator",
+    to: "/map?mode=simulator",
     icon: FlaskConical,
     label: "What-If Simulator",
     allowedRoles: ["ADMIN", "OPS_MANAGER"],
@@ -128,9 +128,11 @@ export function Sidebar() {
       {/* Navigation List */}
       <nav className="flex-1 py-2 px-3 space-y-1.5 overflow-y-auto">
         {visibleNavs.map((item) => {
-          const isActive =
-            location.pathname === item.to ||
-            location.pathname.startsWith(item.to + "/");
+          const itemPath = item.to.split("?")[0];
+          const itemSearch = item.to.includes("?") ? "?" + item.to.split("?")[1] : "";
+          const isActive = item.to.includes("?")
+            ? location.pathname === itemPath && location.search === itemSearch
+            : location.pathname === item.to || location.pathname.startsWith(item.to + "/");
           return (
             <NavLink
               key={item.to}

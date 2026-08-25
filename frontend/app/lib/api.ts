@@ -52,6 +52,13 @@ export const api = {
     return request<import("~/types").SupplyNode[]>(`/nodes${qs}`);
   },
   getNode: (id: string) => request<import("~/types").SupplyNode>(`/nodes/${id}`),
+  getAllNodes: () => request<import("~/types").SupplyNode[]>(`/nodes/all`),
+  createNode: (data: Record<string, unknown>) =>
+    request<import("~/types").SupplyNode>("/nodes", { method: "POST", body: JSON.stringify(data) }),
+  updateNode: (id: string, data: Record<string, unknown>) =>
+    request<import("~/types").SupplyNode>(`/nodes/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  deleteNode: (id: string) =>
+    request<{ success: boolean; message: string }>(`/nodes/${id}`, { method: "DELETE" }),
 
   // Shipments
   getShipments: (params?: Record<string, string>) => {
@@ -59,6 +66,13 @@ export const api = {
     return request<import("~/types").Shipment[]>(`/shipments${qs}`);
   },
   getShipment: (id: string) => request<import("~/types").Shipment>(`/shipments/${id}`),
+  getCarriers: () => request<Array<{ id: string; name: string }>>("/shipments/carriers"),
+  createShipment: (data: Record<string, unknown>) =>
+    request<import("~/types").Shipment>("/shipments", { method: "POST", body: JSON.stringify(data) }),
+  updateShipment: (id: string, data: Record<string, unknown>) =>
+    request<import("~/types").Shipment>(`/shipments/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  deleteShipment: (id: string) =>
+    request<{ success: boolean; message: string }>(`/shipments/${id}`, { method: "DELETE" }),
 
   // Incidents
   getIncidents: (params?: Record<string, string>) => {
@@ -86,9 +100,63 @@ export const api = {
   rejectDecision: (id: string, reason: string, userId: string) =>
     request("/decisions/" + id + "/reject", { method: "POST", body: JSON.stringify({ reason, userId }) }),
 
-  // Copilot
   analyze: (data: { shipmentId?: string; nodeId?: string; description: string; userId: string }) =>
     request<import("~/types").CopilotResult>("/copilot/analyze", { method: "POST", body: JSON.stringify(data) }),
+  analyzeStream: async (
+    data: { shipmentId?: string; nodeId?: string; description: string; userId: string },
+    onProgress: (agent: string, message: string, detail?: any) => void
+  ): Promise<import("~/types").CopilotResult> => {
+    const token = getToken();
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+
+    const res = await fetch(`${API_BASE}/api/copilot/analyze`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(data),
+    });
+
+    if (!res.ok || !res.body) throw new Error("Stream connection failed");
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    
+    return new Promise(async (resolve, reject) => {
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n\n");
+          buffer = lines.pop() || ""; // Keep the incomplete chunk in the buffer
+
+          for (const line of lines) {
+            if (line.startsWith("data: ")) {
+              const jsonStr = line.replace("data: ", "");
+              try {
+                const parsed = JSON.parse(jsonStr);
+                if (parsed.type === "COMPLETE") {
+                  resolve(parsed.payload);
+                  return;
+                } else if (parsed.type === "ERROR") {
+                  reject(new Error(parsed.message));
+                  return;
+                } else if (parsed.agent && parsed.message) {
+                  onProgress(parsed.agent, parsed.message, parsed.data);
+                }
+              } catch (e) {
+                // Ignore parse errors for incomplete chunks just in case
+              }
+            }
+          }
+        }
+      } catch (err) {
+        reject(err);
+      }
+    });
+  },
   inventoryAdvice: () =>
     request<{ recommendations: Array<Record<string, unknown>> }>("/copilot/inventory-advice", { method: "POST" }),
   scoreSeverity: (data: { description: string; shipmentId?: string; nodeId?: string }) =>

@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
-    "seed": "tsx prisma/seed.ts",
+    "seed": "tsx prisma/seed.ts && tsx fetch-osm.js",
     "prisma:generate": "npx prisma generate",
     "prisma:push": "npx prisma db push",
     "test": "echo \"Error: no test specified\" && exit 1"
