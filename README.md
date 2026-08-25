@@ -58,7 +58,7 @@ Seluruh alur kerja AI berjalan secara transparan dengan narasi suara (*Text-to-S
 | 3 | **AI Copilot (Multi-Agent)** | Panel AI terintegrasi di peta. Operator mendeskripsikan insiden, lalu 5 agen AI bekerja bersama untuk menganalisis risiko, menyusun opsi mitigasi, dan mengeksekusi keputusan — lengkap dengan narasi suara. |
 | 4 | **Agentic Action Execution** | AI mampu mengeksekusi aksi secara langsung ke database (reroute shipment, ubah status node, cascade disruption) melalui Function Calling setelah mendapat persetujuan operator. |
 | 5 | **What-If Simulator** | Simulasikan skenario bencana (kebakaran gudang, penutupan pelabuhan) dan lihat dampak cascading terhadap seluruh jaringan sebelum kejadian nyata. |
-| 6 | **Inventory Hub** | Manajemen inventaris lengkap (CRUD) per gudang dengan status stok, safety stock alerts, dan AI-powered restock recommendations. |
+| 6 | **Inventory Hub** | Manajemen inventaris lengkap (CRUD) per gudang dengan status stok, dan safety stock alerts. |
 | 7 | **Incident Management** | Pencatatan dan pelacakan insiden dengan severity scoring otomatis oleh AI, termasuk histori keputusan yang telah diambil. |
 | 8 | **Role-Based Access Control (RBAC)** | 4 role dengan scope akses berbeda (Admin, Ops Manager, Warehouse Supervisor, Carrier). |
 | 9 | **Text-to-Speech Narration** | Narasi suara otomatis dalam Bahasa Indonesia untuk setiap analisis AI, memberikan pengalaman *hands-free briefing* kepada operator. |
@@ -207,7 +207,7 @@ NEXUS secara aktif menarik data real-time dari 10+ API publik untuk memberikan k
 |-------------------|--------|------------|
 | **OpenRouter AI** | Inference LLM untuk semua agen AI | Memerlukan API Key (`OPENROUTER_API_KEY`) |
 | **TomTom Routing API** | Data traffic & estimasi waktu kedatangan (ETA) | Memerlukan API Key (`TOMTOM_API_KEY`) |
-| **OpenStreetMap (Overpass)** | Data 2700+ node (bandara, pelabuhan, stasiun) | Di-cache lokal ke `osm_data.json` |
+| **OpenStreetMap (Overpass)** | Data 100+ node (bandara, pelabuhan, stasiun) | Di-cache lokal ke `osm_data.json` |
 | **Open-Meteo API** | Data cuaca, AQI (PM2.5/Smog), & gelombang laut | Real-time fetching oleh Agent 1 |
 | **BMKG & USGS API** | Data gempa bumi lokal (BMKG) dan global (USGS) | Real-time fetching oleh Agent 1 |
 | **Antara News (RSS)** | Berita lokal terkini via RSS-to-JSON | Real-time fetching oleh Agent 1 |
@@ -298,7 +298,7 @@ Perintah ini akan secara otomatis:
 - ✅ Membuat dan menjalankan database PostgreSQL
 - ✅ Melakukan migrasi schema database (`prisma db push`)
 - ✅ Mengisi data awal / seeding (23 node, 20 shipment, 5 insiden, 4 user, dll)
-- ✅ Mengimpor data geografis dari OpenStreetMap (2700+ bandara, pelabuhan, stasiun)
+- ✅ Mengimpor data geografis dari OpenStreetMap (100+ bandara, pelabuhan, stasiun)
 - ✅ Menjalankan backend API server
 - ✅ Mem-build dan menjalankan frontend
 
